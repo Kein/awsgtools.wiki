@@ -1,6 +1,4 @@
-AnimalWell.sav is a monolithic file containing “global” state info (figurines, etc), individual save slots, and game options all wrapped up into one. It has a fixed size of 479,360 bytes (at least at time of writing), so any given bit of information can be hardcoded with an index, if you’re looking to look something up.
-
-For some data formats more suitable for programmatic usage (and for in fancier hex editors, etc) see: <https://github.com/Kein/awsgtools/>
+`AnimalWell.sav` is a monolithic file containing “global” state info (figurines, etc), individual save slots, and game options all wrapped up into one. It has a fixed size of 479,360 bytes (at least at time of writing), so any given bit of information can be hardcoded with an index, if you’re looking to look something up.
 
 # Unknowns/TODO
 
@@ -38,7 +36,24 @@ The byte at 0xC is the last-active save slot (0, 1, or 2), used by the main menu
 
 The single byte at 0xD is an XOR-based checksum of the entire file. If the checksum doesn’t match, the game will spawn a Manticore friend to help you play with your internal organs more efficiently. Fortunately it’s simple to compute: simply start with 0, and walk through the file XORing each byte into the previous result (making sure to skip any existing checksum byte in the file). Sample code to “fix” the checksum on a file on-disk can be found here: <https://gist.github.com/apocalyptech/8f8815c06bde9cd46d5170e1548c1e66>
 
-0x10 is a u32 bitfield containing figurine unlocks. See the awsgtools github repo above for some details on that.
+0x10 is a u32 bitfield containing figurine unlocks:
+- 0x00001 - Figurine 1 (?)
+- 0x00002 - Figurine 2 (?)
+- 0x00004 - Figurine 3 (?)
+- 0x00008 - Souvenir Cup
+- 0x00010 - Origami Rabbit
+- 0x00020 - Rabbits
+- 0x00040 - Owl
+- 0x00080 - Decorative Rabbit
+- 0x00100 - Fish
+- 0x00200 - Donkey
+- 0x00400 - Cat
+- 0x00800 - mama cha
+- 0x01000 - Giraffe
+- 0x02000 - Incense Burner
+- 0x04000 - Peacock
+- 0x08000 - Otter
+- 0x10000 - Duck
 
 I suspect that trophy info, and stuff like stopwatch unlocks, are found in the first bit of header of the file, prior to the first save slot, though I have not yet validated that.
 
