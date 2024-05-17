@@ -67,7 +67,7 @@ Save slot indexes in the file:
 
 Each slot is exactly 159,760 bytes. The game options start immediately after, at 0x75048.
 
-**NOTE:** When I mention any file indexes from here on out in the “Slot Data” section, they’ll be _relative_ to the save slot. So if I say something’s at 0x108, that means that for slot 0 it lives at 0x120, for slot 1 it lives at 0x27130, etc. I’ll color them in this red color to hopefully make that clear to the casual browser. :)
+**NOTE:** When I mention any file indexes from here on out in the “Slot Data” section, they’ll be _relative_ to the save slot. So if I say something’s at 0x108, that means that for slot 0 it lives at 0x120, for slot 1 it lives at 0x27130, etc.
 
 ## General Info
 
