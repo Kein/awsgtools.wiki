@@ -3,14 +3,14 @@
 # Unknowns/TODO
 
 - A number of the variable sizes are sort of guesses, especially the ones where I’ve marked ‘em with a question mark.
-- At least \*some\* of the bitfields, like the eggs, I assume we’d all like to get properly enumerated. Ditto chests, etc. For stuff like fruit + firecrackers, I imagine probably nobody cares about exactly which ones have been nibbled on
+- At least *some* of the bitfields, like the eggs, I assume we’d all like to get properly enumerated. Ditto chests, etc. For stuff like fruit + firecrackers, I imagine probably nobody cares about exactly which ones have been nibbled on
   - For chest-bound collectibles like eggs, etc, we may want to associate the collectible to the chest it came from, so both could be toggled at once?
 - Finding out the exact length of a lot of those bitfields, though
 - Stopwatch
   - Speedrun records? Though I think the actual numbers are tied in the slots, not the “global” info.
 - K Medal
 - Matches, Keys
-  - And \*unlocked\* doors, yeah?
+  - And *unlocked* doors, yeah?
 - Flames (and associated putting-’em-in-pedestals)
 - Bunnies
   - Wanted to see if there was a seed in there which determines which mural section you get. Possible to solve the puzzle on your own w/ a save editor, if so!
@@ -216,7 +216,7 @@ Now, the doors themselves. Again, I suspect (but don’t know for sure) that all
 
 - `0x04`: The door opened by the buttons described above, in front of the intended first-time firecracker pickups
 
-There’s a second class of doors in the game which aren’t opened by buttons but by other means (such as keys). The one that I’ve investigated so far is just the Fanny Pack door (which AFAIK does \*not\* require a key), but this is definitely a bitfield:
+There’s a second class of doors in the game which aren’t opened by buttons but by other means (such as keys). The one that I’ve investigated so far is just the Fanny Pack door (which AFAIK does *not* require a key), but this is definitely a bitfield:
 
 `0x1EC`
 
