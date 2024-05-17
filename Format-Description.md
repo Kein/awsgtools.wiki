@@ -6,11 +6,9 @@
 - At least *some* of the bitfields, like the eggs, I assume we’d all like to get properly enumerated. Ditto chests, etc. For stuff like fruit + firecrackers, I imagine probably nobody cares about exactly which ones have been nibbled on
   - For chest-bound collectibles like eggs, etc, we may want to associate the collectible to the chest it came from, so both could be toggled at once?
 - Finding out the exact length of a lot of those bitfields, though
-- Stopwatch
-  - Speedrun records? Though I think the actual numbers are tied in the slots, not the “global” info.
+- Speedrun records? Though I think the actual numbers are tied in the slots, not the “global” info.
 - K Medal
-- Matches, Keys
-  - And *unlocked* doors, yeah?
+- Matches, Buttons and Doors states
 - Flames (and associated putting-’em-in-pedestals)
 - Bunnies
   - Wanted to see if there was a seed in there which determines which mural section you get. Possible to solve the puzzle on your own w/ a save editor, if so!
@@ -23,7 +21,6 @@
 - Endgame stuff in general? Flight mode. (Stethoscope?)
 - Cranked Platforms
   - Probably nobody would care, might not be worth it. I did start playing with them briefly; they seem to be a u16 with some kind of strange bounds? They start at 0 but as soon as you start cranking, the numbers seem to reset and as they “fall” they’re actually closer to the higher bound than the lower one? Anyway, probably not worth it, but their state _is_ saved in here.
-- B.B. Wand
 - If you load with an invalid checksum (triggering Manticore Fun), and then save the game, does the Manticore persist when reloaded? I assume so, so the question would be: does the game just continue to save an invalid checksum, or does it set some other flag?
 - Two bytes before the death counter, there’s some other value which seems to get incremented. On first death it goes from `0x00` to `0x04`. On my first-playthrough save slot it’s up to `0x62` (with a death counter of `0x32`)...
 - Waveform puzzle
