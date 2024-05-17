@@ -244,7 +244,7 @@ Known locations (these are all in that first intended firecracker-pickup area):
 
 “Basic” minimap data is stored as a single bit for each “pixel” of the minimap. The game engine fills in the colors as-appropriate, and will update the map depending on the actual game state (if walls have been demolished, etc).
 
-Each minimap room is 4`0x22` pixels, so that’s five bytes for a single row across a room, and 110 bytes total for the room. Even though the playable game area is 16x16 rooms, the minimap (and the _actual_ map, technically), is 2`0x24`, with the 16x16 playable area centered in there. There are four empty rows of rooms on the top+bottom, and two columns of empty rooms on the sides. So, that yields 52,800 bytes of info for the minimap as a whole.
+Each minimap room is 40x22 pixels, so that’s five bytes for a single row across a room, and 110 bytes total for the room. Even though the playable game area is 16x16 rooms, the minimap (and the _actual_ map, technically), is 20x24, with the 16x16 playable area centered in there. There are four empty rows of rooms on the top+bottom, and two columns of empty rooms on the sides. So, that yields 52,800 bytes of info for the minimap as a whole.
 
 Structurally, it’s stored sort of like an image; one big row at a time. So the _entire_ first row comes first (for all rooms at the “top”), then the next row down, etc. The minimap starts at `0x3EC` and runs up until `0xD22C` (non-inclusive).
 
