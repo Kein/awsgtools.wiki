@@ -115,8 +115,7 @@ Each slot is exactly 159,760 bytes. The game options start immediately after, at
 - Load Screen timestamp: `0x0` from the slot start
   - Two bytes for the year, and then one each for month, day, hour, minute, and
     second.
-
-Step Count: `0x108` - u32?
+- Step Count: u32 at `0x108` from the slot start
 
 Times Saved: `0x1A8` - u16?
 
@@ -150,23 +149,10 @@ templates for the specific room mappings for all 23.
 
 ### Chest Bitfields
 
-I suspect (but don’t know for sure yet) that all chests are near this point in the data, in a single large bitfield. 0 means the chest has not been opened yet, 1 means you’ve looted its contents. Note that merely setting a chest to open does **not** give you whatever was in that chest.
-
-`0x126`
-
-- `0x04` - Stamp Chest (in Egg Room)
-
-`0x127`
-
-- `0x20` - Map Chest
-
-`0x12A`
-
-- `0x01` - Clover Egg Chest
-
-`0x12C`
-
-- `0x10` - Fanny Pack Chest
+Chest-opening status is encoded as a 128-bit value starting at `0x120` from
+the start of the slot.  These have not been fully mapped yet, but known
+room coordinates can be seen in the hex editor templates.  It looks like
+only the first 101 bits are used in this field.
 
 ### Squirrel-Frightening Bitfields
 
@@ -185,7 +171,35 @@ I suspect (but don’t know for sure yet) that all ghosts are near this point in
 - `0x01` - The ghost “blocking” the way to the map pickup and exit to the larger map, at the beginning.
 - `0x04` - The ghost you’re intended to frighten off first, after picking up fireworks for the first time.
 
-### Unlockable Doors and Moveable Walls
+### Doors
+
+There are five categories of openable doors/walls in the game:
+
+1. "Regular" doors which are opened via button presses, water reservoir
+   puzzles, or other environmental puzzles.
+2. "Unlockable" doors which are opened using the "generic" keys you can
+   store in your inventory.
+3. Moveable walls which are stored in the same kind of structure as the
+   Unlockable Doors
+4. Egg Chamber Doors
+5. Other "special" doors like the House, Office, and Closet doors, whose
+   states are actually controlled via "quest" flags, rather than a
+   dedicated door structure.
+
+#### Regular Door Bitfields (Buttons/Reservoirs/Puzzles)
+
+The first category of doors are the ones opened by puzzles, be they buttons,
+water reservoirs, or other such things.  These are stored in a 128-bit
+bitfield starting at `0x130` from the start of the slot data.  These haven't
+been entirely mapped out yet, but you can get many room mappings from the
+hex editor patterns.  It looks like only the first 94 bits are used in this
+field.
+
+Note that the door state is completely independent from the button/puzzle
+states.  You can toggle the doors to be open without having any of the buttons
+pressed down, and the doors *will* stay open.
+
+#### Unlockable Doors and Moveable Walls
 
 Unlockable Doors (of the sort which are unlocked via "generic" inventory keys)
 and moveable walls are stored using very similar data structures in the game,
@@ -255,30 +269,59 @@ cause an overflow if not removed, are:
  - Room (3, 7), Tile (5, 3), Layer 0
  - Room (13, 13), Tile (11, 8), Layer 0
 
-### Button-Door Bitfields
+### Buttons
 
-First: the door buttons. I suspect (but don’t know for sure) that all door buttons are near this point in the data, in a single large bitfield. 0 means the button has not been pushed, 1 means the button has been pushed. The lights on the doorway are tied to this as well. Marking all necessary buttons as pushed technically _does not_ open the door, but as soon as you enter a room with all pushed-down buttons, the door will open anyway, so it’s not really that important
+There are four colors of buttons in the game:
 
-`0x148`
+ - Yellow buttons stay pressed down when pressed once
+ - Purple buttons will pop back up without constant pressure (until
+   all buttons in the relevant puzzle have been pushed down at the
+   same time, at which time they'll stay down)
+ - Green buttons control fans, instead of doors
+ - Pink buttons control moveable walls, instead of doors
 
-- `0x80`: The first button you come across if heading to pick up firecrackers for the first time
+The button states are technically independent of the doors/walls that they're
+associated with, but if you set the correct buttons to be pressed down, the
+associated door will open up automatically when you next enter the room
+(even the ones controlled by purple buttons).  Not all of these have been
+exhaustively mapped, but you can get room mappings for many by looking at
+the hex editor patterns.
 
-`0x149`
+These are all stored in bitfields, and grouped by their colors.
 
-- `0x01`: The second button (across the water)
-- `0x04`: The final button (after going underneath)
+ - Yellow buttons are a 192-bit field starting at `0x140` from the start of
+   the slot, and seem to use 134 of those bits.
+ - Purple buttons are a 64-bit field starting at `0x160` from the start of
+   the slot, and seem to use 27 of those bits.
+ - Green buttons are a 64-bit field starting at `0x168` from the start of
+   the slot, and seem to use just 7 of those bits.
+ - Pink buttons are a 16-bit field starting at `0x1AC` from the start of
+   the slot, and ten of those are used by the game.  See the section on
+   moveable walls for some caveats about hitting all of these, since the
+   moveable-wall section can overflow and corrupt saves!
+    - `0x001` - Illegal Bunny 1
+    - `0x002` - Spike Bunny
+    - `0x004` - Floor is Lava Bunny
+    - `0x008` - Illegal Bunny 2
+    - `0x010` - Map Number Bunny
+    - `0x020` - Elevator Dog Wheel
+    - `0x040` - Chinchilla Bunny
+    - `0x080` - Bulb Bunny
+    - `0x100` - Illegal Bunny 3
+    - `0x200` - Lower Portal Nexus
 
-Now, the doors themselves. Again, I suspect (but don’t know for sure) that all doors are near this point in the data, in a single large bitfield. 0 means the door is closed, 1 means the door is open. You can set a door to open without having any of the buttons pressed down. _(I’m not sure exactly what happens if you then_ **_press_** _one of the buttons, though.)_
+### Water Reservoirs
 
-`0x137`
+The fill levels for the water reservoir puzzles are stored at `0x10C` from the
+slot start as an array of 16 u8 values.  The values are 0 when empty and 80
+(decimal) when filled.
 
-- `0x04`: The door opened by the buttons described above, in front of the intended first-time firecracker pickups
+Even though there is room for 16 of them, there are only five in the game,
+stored in this order:
 
-There’s a second class of doors in the game which aren’t opened by buttons but by other means (such as keys). The one that I’ve investigated so far is just the Fanny Pack door (which AFAIK does *not* require a key), but this is definitely a bitfield:
-
-`0x1EC`
-
-- `0x04`: Fanny Pack door
+ - Room (7, 11)
+ - Room (5, 15)
+ - Three in Room (2,17)
 
 ### Fruit Bitfields
 
