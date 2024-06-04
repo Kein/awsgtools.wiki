@@ -184,14 +184,6 @@ the start of the slot.  These have not been fully mapped yet, but known
 room coordinates can be seen in the hex editor templates.  It looks like
 only the first 101 bits are used in this field.
 
-### Squirrel-Frightening Bitfields
-
-I suspect (but don't know for sure yet) that all squirrels are near this point in the data, in a single large bitfield. 0 means the squirrel is happily eating a nut, 1 means you scared it away. _(_**_Note:_** _I assume that these go to 1 when you steal a nut, too. Have not tested that, though!)_
-
-`0x19C`
-
-- `0x20`: The first squirrel you see in the game
-
 ### Ghost-Frightening Bitfields
 
 I suspect (but don't know for sure yet) that all ghosts are near this point in the data, in a single large bitfield. 0 means the ghost is ready to give you a fright, 1 means you scared it away. _(_**_Note:_** _I do not yet know how this interacts with lighting candles.)_ These values should get set back to 0 if you die, though once again I don't know how that interacts with candles.
