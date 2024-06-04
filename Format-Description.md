@@ -14,10 +14,6 @@ should be good as well.  This document will strive to be reasonably complete
 and offer some more in-depth documentation about the various bits of data, but
 the editor templates are likely to be a bit more complete and well-proofread.
 
-# Unknowns/TODO
-
-- Waveform puzzle
-
 # Header Info
 
 The first u32 of the file is a version field – was 2 at one point during
