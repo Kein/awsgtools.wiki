@@ -1,58 +1,102 @@
-`AnimalWell.sav` is a monolithic file containing “global” state info (figurines, etc), individual save slots, and game options all wrapped up into one. It has a fixed size of 479,360 bytes (at least at time of writing), so any given bit of information can be hardcoded with an index, if you’re looking to look something up.
+`AnimalWell.sav` is a monolithic file containing “global” state info
+(figurines, etc), individual save slots, and game options all wrapped up into
+one. It has a fixed size of 479,360 bytes (at least at time of writing), so any
+given bit of information can be hardcoded with an index, if you’re looking to
+look something up.
+
+Note that the *best* source of information about the save file are the hex
+editor patterns out in the main area of the github repo.  The most-canonical
+version is likely to be the [010 Editor
+Template](https://github.com/Kein/awsgtools/blob/main/templates/AW_SaveData.bt),
+but the [ImHex
+Pattern](https://github.com/Kein/awsgtools/blob/main/templates/AW_SaveData.hexpat)
+should be good as well.  This document will strive to be reasonably complete
+and offer some more in-depth documentation about the various bits of data, but
+the editor templates are likely to be a bit more complete and well-proofread.
 
 # Unknowns/TODO
 
-- A number of the variable sizes are sort of guesses, especially the ones where I’ve marked ‘em with a question mark.
-- At least *some* of the bitfields, like the eggs, I assume we’d all like to get properly enumerated. Ditto chests, etc. For stuff like fruit + firecrackers, I imagine probably nobody cares about exactly which ones have been nibbled on
-  - For chest-bound collectibles like eggs, etc, we may want to associate the collectible to the chest it came from, so both could be toggled at once?
-- Finding out the exact length of a lot of those bitfields, though
-- Speedrun records? Though I think the actual numbers are tied in the slots, not the “global” info.
-- K Medal
-- Matches, Buttons and Doors states
-- Flames (and associated putting-’em-in-pedestals)
-- Bunnies
-  - Wanted to see if there was a seed in there which determines which mural section you get. Possible to solve the puzzle on your own w/ a save editor, if so!
-- Torus Warp
-- Mock Disc shrines
-- Circular Well areas
-- Caged cats
-- Animal wheels for elevators/conveyors
-- Demolitions
-- Endgame stuff in general? Flight mode. (Stethoscope?)
-- Cranked Platforms
-  - Probably nobody would care, might not be worth it. I did start playing with them briefly; they seem to be a u16 with some kind of strange bounds? They start at 0 but as soon as you start cranking, the numbers seem to reset and as they “fall” they’re actually closer to the higher bound than the lower one? Anyway, probably not worth it, but their state _is_ saved in here.
-- If you load with an invalid checksum (triggering Manticore Fun), and then save the game, does the Manticore persist when reloaded? I assume so, so the question would be: does the game just continue to save an invalid checksum, or does it set some other flag?
-- Two bytes before the death counter, there’s some other value which seems to get incremented. On first death it goes from `0x00` to `0x04`. On my first-playthrough save slot it’s up to `0x62` (with a death counter of `0x32`)...
 - Waveform puzzle
 
 # Header Info
 
-The first u32 of the file is presumably a version field – was 2 at one point during prerelease, and as of writing is 9. Probably worth checking this if you’re writing any tools.
+The first u32 of the file is a version field – was 2 at one point during
+prerelease, and as of writing is 9. Probably worth checking this if you’re
+writing any tools.
 
-The byte at `0xC` is the last-active save slot (0, 1, or 2), used by the main menu “continue” option.
+The next u32 (at `0x04`) holds the achievements that have been earned.  It's
+not known if merely setting these values in the save will cause the
+achievements to be applied to your Steam account.  The bitfield is structured
+like so:
 
-The single byte at `0xD` is an XOR-based checksum of the entire file. If the checksum doesn’t match, the game will spawn a Manticore friend to help you play with your internal organs more efficiently. Fortunately it’s simple to compute: simply start with 0, and walk through the file XORing each byte into the previous result (making sure to skip any existing checksum byte in the file). Sample code to “fix” the checksum on a file on-disk can be found here: <https://gist.github.com/apocalyptech/8f8815c06bde9cd46d5170e1548c1e66>
+- `0x000001` - *(unused?  Marked as "Platinum" on the 010 Template)*
+- `0x000002` - EXPLORER (Find the map)
+- `0x000004` - SECRET EGG (Find a secret egg)
+- `0x000008` - EGG ENJOYER (Find 8 secret eggs)
+- `0x000010` - EGG HOBBYIST (Find 16 secret eggs)
+- `0x000020` - EGG LORD (Find 32 secret eggs)
+- `0x000040` - EGG WELL (Find all secret eggs)
+- `0x000080` - SECRET RABBIT (Find a secret rabbit)
+- `0x000100` - CHAMELEON (Find the V. flame)
+- `0x000200` - GHOST (Find the P. flame)
+- `0x000400` - SEAHORSE (Find the B. flame)
+- `0x000800` - OSTRICH (Find the G. flame)
+- `0x001000` - CANDLE BRIGHT (Light all candles)
+- `0x002000` - MANTICORE (Release the Manticore)
+- `0x004000` - SNEAK (Sneak up on a squirrel)
+- `0x008000` - GOOD ENDING (Get crushed by a chinchilla)
+- `0x010000` - BACK AND FORTH FOREVER (Find a new way to get around)
+- `0x020000` - BUBBLE ECSTASY (Pop 1000 bubbles)
+- `0x040000` - TRAVEL FLUTE (Find another way to get around)
+- `0x080000` - WALK THE DOG (Find a different way to get around)
+- `0x100000` - EXIT (Leave the well)
 
-`0x10` is a u32 bitfield containing figurine unlocks:
-- `0x00001` - Figurine 1 (?)
-- `0x00002` - Figurine 2 (?)
-- `0x00004` - Figurine 3 (?)
-- `0x00008` - Souvenir Cup
-- `0x00010` - Origami Rabbit
-- `0x00020` - Rabbits
-- `0x00040` - Owl
-- `0x00080` - Decorative Rabbit
-- `0x00100` - Fish
-- `0x00200` - Donkey
-- `0x00400` - Cat
-- `0x00800` - mama cha
-- `0x01000` - Giraffe
-- `0x02000` - Incense Burner
-- `0x04000` - Peacock
-- `0x08000` - Otter
-- `0x10000` - Duck
+The next u32 (at `0x08`) is the "Frame Seed."  This is a counter which starts
+when the game is booted and ends when the last flame disappears in the intro,
+and is presumably used in various RNG seeds throughout the game.  Probably the
+most noticeable effect is that this value determines which Bunny Mural segment
+will be shown to the user.  That will be the Frame Seed modulo 50.  So,
+changing this value 50 times should let you see all segments in a singleplayer
+session.
 
-I suspect that trophy info, and stuff like stopwatch unlocks, are found in the first bit of header of the file, prior to the first save slot, though I have not yet validated that.
+The next u8 (at `0xC`) is the last-active save slot (0, 1, or 2), used by the
+main menu “continue” option.
+
+The next u8 (at `0xD`) is an XOR-based checksum of the entire file. If the
+checksum doesn’t match, the game will spawn a Manticore friend to help you play
+with your internal organs more efficiently. Fortunately it’s simple to compute:
+simply start with 0, and walk through the file XORing each byte into the
+previous result (making sure to skip any existing checksum byte in the file).
+Sample code to “fix” the checksum on a file on-disk can be found here:
+<https://gist.github.com/apocalyptech/8f8815c06bde9cd46d5170e1548c1e66>
+
+The next u8 (at `0xE`) is used during the game runtime, to indicate whether an
+invalid hash was seen.  It's not actually used from the savefile.
+
+The next u32 (at `0x10`) is a bitfield containing global unlocks, including the
+various figurines in the game:
+- `0x000001` - StopWatch
+- `0x000002` - Pedometer
+- `0x000004` - Pink Phone
+- `0x000008` - Souvenir Cup
+- `0x000010` - Origami Figurines
+- `0x000020` - Rabbit Figurine *(Two Rabbits)*
+- `0x000040` - Owl Figurine
+- `0x000080` - Cat Figurine
+- `0x000100` - Fish Figurine
+- `0x000200` - Donkey Figurine
+- `0x000400` - "DecoRabbit" Figurine
+- `0x000800` - mama cha
+- `0x001000` - Giraffe Figurine
+- `0x002000` - Incense Burner
+- `0x004000` - Peacock Figurine
+- `0x008000` - Otter Figurine
+- `0x010000` - Duck Figurine
+- `0x020000` - *(unused)*
+- `0x040000` - "PedometerWChest" *(not sure what this one means)*
+- `0x080000` - *(unused)*
+
+The rest of the header is either unknown or padding.
 
 # Slot Data
 
