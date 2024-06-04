@@ -1,7 +1,7 @@
 `AnimalWell.sav` is a monolithic file containing “global” state info
 (figurines, etc), individual save slots, and game options all wrapped up into
 one. It has a fixed size of 479,360 bytes (at least at time of writing), so any
-given bit of information can be hardcoded with an index, if you’re looking to
+given bit of information can be hardcoded with an index, if you're looking to
 look something up.
 
 Note that the *best* source of information about the save file are the hex
@@ -21,7 +21,7 @@ the editor templates are likely to be a bit more complete and well-proofread.
 # Header Info
 
 The first u32 of the file is a version field – was 2 at one point during
-prerelease, and as of writing is 9. Probably worth checking this if you’re
+prerelease, and as of writing is 9. Probably worth checking this if you're
 writing any tools.
 
 The next u32 (at `0x04`) holds the achievements that have been earned.  It's
@@ -63,8 +63,8 @@ The next u8 (at `0xC`) is the last-active save slot (0, 1, or 2), used by the
 main menu “continue” option.
 
 The next u8 (at `0xD`) is an XOR-based checksum of the entire file. If the
-checksum doesn’t match, the game will spawn a Manticore friend to help you play
-with your internal organs more efficiently. Fortunately it’s simple to compute:
+checksum doesn't match, the game will spawn a Manticore friend to help you play
+with your internal organs more efficiently. Fortunately it's simple to compute:
 simply start with 0, and walk through the file XORing each byte into the
 previous result (making sure to skip any existing checksum byte in the file).
 Sample code to “fix” the checksum on a file on-disk can be found here:
@@ -108,7 +108,7 @@ Each save slot has a static offset in the file, and each slot is structured iden
 
 Each slot is exactly 159,760 bytes. The game options start immediately after, at `0x75048`.
 
-**NOTE:** When I mention any file indexes from here on out in the “Slot Data” section, they’ll be _relative_ to the save slot. So if I say something’s at `0x108`, that means that for slot 1 it lives at `0x120`, for slot 2 it lives at `0x27130`, etc.
+**NOTE:** When I mention any file indexes from here on out in the “Slot Data” section, they'll be _relative_ to the save slot. So if I say something's at `0x108`, that means that for slot 1 it lives at `0x120`, for slot 2 it lives at `0x27130`, etc.
 
 ## General Info
 
@@ -116,28 +116,58 @@ Each slot is exactly 159,760 bytes. The game options start immediately after, at
   - Two bytes for the year, and then one each for month, day, hour, minute, and
     second.
 - Step Count: u32 at `0x108` from the slot start
-
-Times Saved: `0x1A8` - u16?
-
-Health: `0x1B4` - u8
-
-- **Note:** Presumably this is only “regular” health
-
-Timing (for Stopwatch / Speedrunning) - u32
-
-- These are measured in “ticks.” The game runs at 60Hz, so the unit is **not** milliseconds. Don’t try to just plug it into a usual date-handling library without accounting for that first!
-- `0x1BC` - Elapsed time _in-game_. The game does not actually report this anywhere to the user, that I’m aware of
-- 1x1C0 - Elapsed time _including paused time._ This is what’s reported to the user and checked for speedrun figurines, etc.
+- Total Firecrackers Picked Up: u16 at `0x1A2` from the slot start
+- Total Bubbles Popped: u16 at `0x1A4` from the slot start
+- Times saved: u16 at `0x1A8` from the slot start
+- Keys in inventory: u8 at `0x1B1` from the slot start
+- Matches in inventory: u8 at `0x1B2` from the slot start
+- Firecrackers in inventory: u8 at `0x1B3` from the slot start
+  - Note that merely adding firecrackers to your inventory will *not* allow
+    you to use firecrackers as an item; you will need to unlock them via
+    the Equipment bitfield as well.
 
 Times Died: `0x1E4` - u16
 
-- The skulls in the B.B. Wand / Souvenir Cup / Smiley Code / Skull room dynamically change depending on this value; don’t need to look for those separately.
+- The skulls in the B.B. Wand / Souvenir Cup / Smiley Code / Skull room dynamically change depending on this value; don't need to look for those separately.
 
-Spawn Point:
+### Health
 
-- Turns out these are coordinates, not save-point indexes! Two u32s, describing the X and Y room to spawn in. You can set these to rooms which don’t have telephones and you’ll spawn in there. Spawning outside the map boundaries just gives you a featureless black screen and an inability to do anything but access the Esc pause menu, alas.
-- X coord: `0x1D4`
-- Y coord: `0x1D8`
+Health (number of hearts) is stored as a u8 at `0x1B4` from the slot start.
+Any health above the player's current "base" health will show up as temporary
+blue hearts.
+
+Gold hearts can be acquired from the Groundhog if the system
+clock is set to Groundhog Day (February 2), and the number of gold hearts is
+stored as a u8 at `0x1B5` from the slot start.
+
+The game also keeps track of the last year in which a gold heart was
+redeemed from the groundhog.  This value is stored as a u16 at `0x1B6`
+from the slot start.
+
+### Time In Game
+
+Time in the game is measured in "ticks," and stored as a u32.  The game runs at
+60fps, so the unit is **not** milliseconds. Don't try to just plug it into a
+usual date-handling library without accounting for that first!
+
+There are technically two fields for time spent in game.  The first is stored
+at `0x1BC` from the start of the slot, and describes only the *in-game* tick
+count, discounting any paused time.  This doesn't seem to be used for
+anything obvious to the player.  The second value, at `0x1C0` from the
+start of the save slot, also includes time spent in pause menus, and this is
+what the game uses for the speedrunning figurines, and what gets shown on
+the "load game" screen.
+
+### Spawnpoint
+
+The user's spawnpoint is stored as a pair of u32 values, at `0x1D4` from the
+start of the slot, with the X value first, and Y value second.  Note that
+the upper-left room on the map is coordinate (2, 4).  If there is a phone in
+the room specified, the player will spawn next to the phone -- otherwise,
+they will spawn in the most upper-left corner available.
+
+Spawning outside the map boundaries just gives you a featureless black screen
+and an inability to do anything but access the Esc pause menu, alas.
 
 ## Map Data
 
@@ -156,7 +186,7 @@ only the first 101 bits are used in this field.
 
 ### Squirrel-Frightening Bitfields
 
-I suspect (but don’t know for sure yet) that all squirrels are near this point in the data, in a single large bitfield. 0 means the squirrel is happily eating a nut, 1 means you scared it away. _(_**_Note:_** _I assume that these go to 1 when you steal a nut, too. Have not tested that, though!)_
+I suspect (but don't know for sure yet) that all squirrels are near this point in the data, in a single large bitfield. 0 means the squirrel is happily eating a nut, 1 means you scared it away. _(_**_Note:_** _I assume that these go to 1 when you steal a nut, too. Have not tested that, though!)_
 
 `0x19C`
 
@@ -164,12 +194,12 @@ I suspect (but don’t know for sure yet) that all squirrels are near this point
 
 ### Ghost-Frightening Bitfields
 
-I suspect (but don’t know for sure yet) that all ghosts are near this point in the data, in a single large bitfield. 0 means the ghost is ready to give you a fright, 1 means you scared it away. _(_**_Note:_** _I do not yet know how this interacts with lighting candles.)_ These values should get set back to 0 if you die, though once again I don’t know how that interacts with candles.
+I suspect (but don't know for sure yet) that all ghosts are near this point in the data, in a single large bitfield. 0 means the ghost is ready to give you a fright, 1 means you scared it away. _(_**_Note:_** _I do not yet know how this interacts with lighting candles.)_ These values should get set back to 0 if you die, though once again I don't know how that interacts with candles.
 
 `0x1E7`
 
 - `0x01` - The ghost “blocking” the way to the map pickup and exit to the larger map, at the beginning.
-- `0x04` - The ghost you’re intended to frighten off first, after picking up fireworks for the first time.
+- `0x04` - The ghost you're intended to frighten off first, after picking up fireworks for the first time.
 
 ### Doors
 
@@ -269,6 +299,14 @@ cause an overflow if not removed, are:
  - Room (3, 7), Tile (5, 3), Layer 0
  - Room (13, 13), Tile (11, 8), Layer 0
 
+#### Egg Chamber Doors
+
+The four doors in the egg chamber get their own 8-bit field at `0x1B9`
+from the start of the slot data.  These doors will automatically open
+when you have the requisite number of eggs, but they can also be set
+to open via this bitfield.  The first four bits control the doors,
+in order -- the other four are unused (as far as we know).
+
 ### Buttons
 
 There are four colors of buttons in the game:
@@ -355,28 +393,38 @@ The detonator statuses are stored in a 32-bit field starting at `0x194`
 from the start of the slot data.  Only 9 bits are actually used in
 there.  See the hex editor patterns for room mappings.
 
+### Frightened Squirrels
+
+Frightened-squirrel state is stored as a 16-bit field at `0x19C` from
+the start of the slot data.  See the hex editor pattern for specific
+room mappings.  Only 13 of the bits are actually used.
+
+### Caged Cats / Mother Lynx
+
+The 16-bit bitfield which controls which cat cages are open, and whether
+the Wheel cage is open (in Mother Lynx's lair) is at `0x19E` from the
+start of the slot data.  There are only five bits actually used in
+the field:
+
+- `0x01`: Caged Cat 1 at 16,18
+- `0x02`: Caged Cat 2 at 16,18
+- `0x04`: Caged Cat 3 at 16,18
+- `0x08`: Caged Cat 1 at 14,19
+- `0x10`: Caged Cat 2 at 14,19
+- `0x20`: Wheel Cage
+
 ## Character/Collectibles Data
 
-### Equipment Unlocks
+### Equipment Bitfield
 
-Currently-selected Equipment: `0x1EA`
-
-- This is **not** a bitfield; it’s actually just a numeric ID. I have yet to enumerate which IDs go with which bits of equipment, but the two I know of are:
-  - `0x01` - Firecrackers
-  - `0x05` - Disc
-- If you unlock any equipment via save editing but leave this field at `0x00` (such as if you’re editing a brand-new slot before it’s picked up any equipment), equipment-swapping will be in a semi-non-working state. Next/Prev equipment buttons won’t work, and if you only have a single equipment item, you can’t enable it via the inventory screen, either. If you have _more than one_ equipment item in your inventory, you _can_ select one of them from the inventory screen, at which point all the equipment keys should work as intended. Bottom line, if you’re enabling equipment with save editing, just be sure to make sure this field is set to one of the items you’ve added to the save.
-
-Firecracker Count: `0x1B3` - u8
-
-- **Note:** You do need to actually unlock firecrackers below (and set the currently-selected equipment above, if this is a fresh save) – merely adding firecrackers will _not_ let you use them if you haven’t unlocked them yet.
-
-Equipment Unlock Bitfield: `0x1DC` - u16
+The unlocked equipment avilable to the user is stored as a u16 bitfield
+at `0x1DC` from the start of the slot data.  The available masks are:
 
 - `0x02`: Firecrackers
-- `0x04`: Whistle
+- `0x04`: Animal Flute
 - `0x08`: Lantern
 - `0x10`: Top
-- `0x20`: Disc _(Note: if you give this to yourself without also setting the as-yet-not-figured-out Mock Disc statuses, you’ll find yourself with a persistent friend following you around.)_
+- `0x20`: Disc *(Note: if you give this to yourself without also setting the relevant quest statuses, you can find yourself with ghost dog hunting you down)*
 - `0x40`: B. Wand
 - `0x80`: Yoyo
 - `0x100`: Slink
@@ -385,11 +433,44 @@ Equipment Unlock Bitfield: `0x1DC` - u16
 - `0x800`: Wheel
 - `0x1000`: UV Light
 
-_(_**_TODO:_** _Have not yet looked into how the B.B. Wand is unlocked)_
+If you're editing equipment into a character which did not have equipment
+already (such as a fresh save), make sure to also alter the "selected
+equipment" field below!  It can be difficult to get equipment selected
+unless the value is set right away.
+
+### Selected Equipment
+
+The currently-selected equipment is stored as a u8 at `0x1EA` from the
+start of the save slot.  Valid values are:
+
+- `0x0`: None
+- `0x1`: Firecracker
+- `0x2`: Animal Flute
+- `0x3`: Lantern
+- `0x4`: Top
+- `0x5`: Disc
+- `0x6`: B. Wand
+- `0x7`: Yoyo
+- `0x8`: Slink
+- `0x9`: Remote
+- `0xA`: Ball
+- `0xB`: Wheel
+- `0xC`: UV Light
+
+If you unlock any equipment via save editing but leave this field at `0x00`
+(such as if you're editing a brand-new slot before it's picked up any
+equipment), equipment-swapping will be in a semi-non-working state. Next/Prev
+equipment buttons won't work, and if you only have a single equipment item, you
+can't enable it via the inventory screen, either. If you have *more than one*
+equipment item in your inventory, you *can* select one of them from the
+inventory screen, at which point all the equipment keys should work as
+intended. Bottom line, if you're enabling equipment with save editing, just be
+sure to make sure this field is set to one of the items you've added to the
+save.
 
 ### Other Inventory Unlock Bitfields
 
-Not sure if it makes sense to group this separately from the “equippable” items, but these are items which show up in your inventory but which you don’t directly use (except in specific locations, like keys).
+Not sure if it makes sense to group this separately from the “equippable” items, but these are items which show up in your inventory but which you don't directly use (except in specific locations, like keys).
 
 `0x1DE`
 
@@ -402,7 +483,7 @@ Not sure if it makes sense to group this separately from the “equippable” it
 
 ### Map Unlock Bitfield
 
-This bitfield controls what aspects of the map you’ve got unlocked.
+This bitfield controls what aspects of the map you've got unlocked.
 
 `0x1ED`
 
@@ -530,13 +611,13 @@ The "illegal" bunny bitmasks are:
 
 “Basic” minimap data is stored as a single bit for each “pixel” of the minimap. The game engine fills in the colors as-appropriate, and will update the map depending on the actual game state (if walls have been demolished, etc).
 
-Each minimap room is 40x22 pixels, so that’s five bytes for a single row across a room, and 110 bytes total for the room. Even though the playable game area is 16x16 rooms, the minimap (and the _actual_ map, technically), is 20x24, with the 16x16 playable area centered in there. There are four empty rows of rooms on the top+bottom, and two columns of empty rooms on the sides. So, that yields 52,800 bytes of info for the minimap as a whole.
+Each minimap room is 40x22 pixels, so that's five bytes for a single row across a room, and 110 bytes total for the room. Even though the playable game area is 16x16 rooms, the minimap (and the _actual_ map, technically), is 20x24, with the 16x16 playable area centered in there. There are four empty rows of rooms on the top+bottom, and two columns of empty rooms on the sides. So, that yields 52,800 bytes of info for the minimap as a whole.
 
-Structurally, it’s stored sort of like an image; one big row at a time. So the _entire_ first row comes first (for all rooms at the “top”), then the next row down, etc. The minimap starts at `0x3EC` and runs up until `0xD22C` (non-inclusive).
+Structurally, it's stored sort of like an image; one big row at a time. So the _entire_ first row comes first (for all rooms at the “top”), then the next row down, etc. The minimap starts at `0x3EC` and runs up until `0xD22C` (non-inclusive).
 
-Immediately after the “main” minimap data area is a single (presumably unused) byte, and then another chunk of 52,800 bytes which describe the “pencil” data which can be drawn by the user. It’s in the same format as the main minimap data. That starts at `0xD22D` and runs up until `0x1A06D` (non-inclusive).
+Immediately after the “main” minimap data area is a single (presumably unused) byte, and then another chunk of 52,800 bytes which describe the “pencil” data which can be drawn by the user. It's in the same format as the main minimap data. That starts at `0xD22D` and runs up until `0x1A06D` (non-inclusive).
 
-Stamps are stored earlier in the game data, starting at `0x225`. The first bit of data is a u8 describing how many stamps have been placed. Next is a u16 which stores the stamp icon that’s currently selected by the user. The values are:
+Stamps are stored earlier in the game data, starting at `0x225`. The first bit of data is a u8 describing how many stamps have been placed. Next is a u16 which stores the stamp icon that's currently selected by the user. The values are:
 
 - 0: Chest
 - 1: Heart
@@ -547,9 +628,9 @@ Stamps are stored earlier in the game data, starting at `0x225`. The first bit o
 - 6: Diamond “grid”
 - 7: Question Mark
 
-(a u16 is a bit overkill for that, but it’s what the game seems to use).
+(a u16 is a bit overkill for that, but it's what the game seems to use).
 
-Then after that are 64 slots for stamp descriptions. The game will compact them into a consecutive list as stamps are deleted, so you don’t need to check for “null” stamps or anything; just read in however many the save says are there. The format of each stamp is:
+Then after that are 64 slots for stamp descriptions. The game will compact them into a consecutive list as stamps are deleted, so you don't need to check for “null” stamps or anything; just read in however many the save says are there. The format of each stamp is:
 
 1. u16 - x coordinate (in minimap pixels)
 2. u16 - y coordinate (in minimap pixels)
@@ -559,4 +640,4 @@ The stamp data should end at byte `0x3A7` (so `0x3A8` would be the next-free byt
 
 # Game Options
 
-ANIMAL SICK has pretty thoroughly figured that section out – we’ll paste that in here once we get permission for that. The options start just after the last save slot, at `0x75048`.
+ANIMAL SICK has pretty thoroughly figured that section out – we'll paste that in here once we get permission for that. The options start just after the last save slot, at `0x75048`.
