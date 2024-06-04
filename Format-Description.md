@@ -323,23 +323,37 @@ stored in this order:
  - Room (5, 15)
  - Three in Room (2,17)
 
-### Fruit Bitfields
+### Picked-Fruit Bitfields
 
-So far all I’ve looked at is the first couple “regular” fruits. Again, I suspect (but don’t know for sure) that all fruits are near this point in the data, in a single large bitfield. 0 means the fruit is still available, 1 means the fruit has been consumed. These bitfields should all get reset to 0 when you die.
-
-Known locations _(I did not try to enumerate the specific fruits at all, yet)_:
-
-- `0x178`
+Fruit only respawns in the game when your character dies, so the savegame
+keeps track of exactly which fruit has been picked.  This is done via a
+128-bit field starting at `0x170` from the start of the slot data.  These
+have not been fully mapped, but you can get many room mappings from the
+hex editor patterns.  It looks like 115 of the bits are actually in-use.
 
 ### Firecracker Bitfields
 
-Again, I suspect (but don’t know for sure) that all firecracker plants are near this point in the data, in a single large bitfield. 0 means the firecracker is still available, 1 means that it’s been harvested. These bitfields should all get reset to 0 when you die.
+Like fruit, firecrackers only respawn in the game when your character
+dies, so the savegame keeps track of those, too.  This is done via a
+64-bit field starting at `0x180` from the start of the slot data.  These
+have not been fully mapped, but you can get many room mappings from the
+hex editor patterns.  It looks like all 64 bits are used.
 
-Known locations (these are all in that first intended firecracker-pickup area):
+### Detonators/Explosions
 
-- `0x178`
-- `0x179`
-- `0x17A`
+Detonators and the explosive charges they set off are technically stored
+in two separate bitfields in the game data.  Setting them to enabled
+*will* result in the appropriate wall-destroying effect in game, but
+clearing out the fields will *not* recover destroyed walls; that would
+have to be done via the destruction map, instead.
+
+The explosive statuses are stored in a 32-bit field starting at `0x190`
+from the start of the slot data.  Only 10 bits are actually used in
+there.  See the hex editor patterns for room mappings.
+
+The detonator statuses are stored in a 32-bit field starting at `0x194`
+from the start of the slot data.  Only 9 bits are actually used in
+there.  See the hex editor patterns for room mappings.
 
 ## Character/Collectibles Data
 
@@ -396,13 +410,121 @@ This bitfield controls what aspects of the map you’ve got unlocked.
 - `0x04` - Stamp
 - `0x08` - Pencil
 
-### Egg Bitfields
+### Egg Bitfield
 
-I suspect (but don’t know for sure yet) that all eggs are near this point in the data, in a single large bitfield. Presumably that’d mean a big ol’ bitfield of 8 bytes. 0 means you don’t have the egg yet, 1 means you’ve got it. Setting these flags _does not_ do anything to the chests they come from, but it doesn’t appear to harm anything if you give yourself an egg, and then go collect it from the “proper” chest later.
+The eggs you acquire are stored in a 64-bit field starting at `0x188` from
+the start of the slot data, and all 64 bits are used.  The bitfield is set
+up like so:
 
-Known locations:
+- `0x0000000000000001`: Reference Egg
+- `0x0000000000000002`: Brown Egg
+- `0x0000000000000004`: Raw Egg
+- `0x0000000000000008`: Pickled Egg
+- `0x0000000000000010`: Big Egg
+- `0x0000000000000020`: Swan Egg
+- `0x0000000000000040`: Forbidden Egg
+- `0x0000000000000080`: Shadow Egg
+- `0x0000000000000100`: Vanity Egg
+- `0x0000000000000200`: Egg as a Service
+- `0x0000000000000400`: Depraved Egg
+- `0x0000000000000800`: Chaos Egg
+- `0x0000000000001000`: Upside Down Egg
+- `0x0000000000002000`: Evil Egg
+- `0x0000000000004000`: Sweet Egg
+- `0x0000000000008000`: Chocolate Egg
+- `0x0000000000010000`: Value Egg
+- `0x0000000000020000`: Plant Egg
+- `0x0000000000040000`: Red Egg
+- `0x0000000000080000`: Orange Egg
+- `0x0000000000100000`: Sour Egg
+- `0x0000000000200000`: Post Modern Egg
+- `0x0000000000400000`: Universal Basic Egg
+- `0x0000000000800000`: Laissez-Faire Egg
+- `0x0000000001000000`: Zen Egg
+- `0x0000000002000000`: Future Egg
+- `0x0000000004000000`: Friendship Egg
+- `0x0000000008000000`: Truth Egg
+- `0x0000000010000000`: Transcendental Egg
+- `0x0000000020000000`: Ancient Egg
+- `0x0000000040000000`: Magic Egg
+- `0x0000000080000000`: Mystic Egg
+- `0x0000000100000000`: Holiday Egg
+- `0x0000000200000000`: Rain Egg
+- `0x0000000400000000`: Razzle Egg
+- `0x0000000800000000`: Dazzle Egg
+- `0x0000001000000000`: Virtual Egg
+- `0x0000002000000000`: Normal Egg
+- `0x0000004000000000`: Great Egg
+- `0x0000008000000000`: Gorgeous Egg
+- `0x0000010000000000`: Planet Egg
+- `0x0000020000000000`: Moon Egg
+- `0x0000040000000000`: Galaxy Egg
+- `0x0000080000000000`: Sunset Egg
+- `0x0000100000000000`: Goodnight Egg
+- `0x0000200000000000`: Dream Egg
+- `0x0000400000000000`: Travel Egg
+- `0x0000800000000000`: Promise Egg
+- `0x0001000000000000`: Ice Egg
+- `0x0002000000000000`: Fire Egg
+- `0x0004000000000000`: Bubble Egg
+- `0x0008000000000000`: Desert Egg
+- `0x0010000000000000`: Clover Egg
+- `0x0020000000000000`: Brick Egg
+- `0x0040000000000000`: Neon Egg
+- `0x0080000000000000`: Iridescent Egg
+- `0x0100000000000000`: Rust Egg
+- `0x0200000000000000`: Scarlet Egg
+- `0x0400000000000000`: Sapphire Egg
+- `0x0800000000000000`: Ruby Egg
+- `0x1000000000000000`: Jade Egg
+- `0x2000000000000000`: Obsidian Egg
+- `0x4000000000000000`: Crystal Egg
+- `0x8000000000000000`: Golden Egg
 
-- `0x18E` - includes the Clover egg, and seven others which sit next to it in the Egg Room
+### Bunny Bitfield
+
+The bunnies that you've collected are stored in a 32-bit field starting
+at `0x198` from the start of the slot.  Technically all 32 bits are
+used, but unlocking any of the "illegal" bunnies will make BDTP
+impossible to solve.
+
+The valid bunny bitmasks are:
+
+- `0x00000001`: Tutorial Bunny (#4)
+- `0x00000004`: Origami Bunny (#17)
+- `0x00000008`: Crow Bunny (#10)
+- `0x00000010`: Ghost Bunny (#9)
+- `0x00000040`: Fish Mural Bunny (#8)
+- `0x00000080`: Map Numbers Bunny (#5)
+- `0x00000100`: TV Bunny (#16)
+- `0x00000200`: UV Bunny (#7)
+- `0x00000400`: Bulb Bunny (#13)
+- `0x00000800`: Chinchilla Bunny (#2)
+- `0x00008000`: Bunny Mural Bunny (#1)
+- `0x00400000`: Duck Bunny (#11)
+- `0x02000000`: Ghost Dog Bunny (#18)
+- `0x10000000`: Dream Bunny (#12)
+- `0x40000000`: Floor Is Lava Bunny (#14)
+- `0x80000000`: Spike Room Bunny (#20)
+
+The "illegal" bunny bitmasks are:
+
+- `0x00000002`: Illegal 1
+- `0x00000020`: Illegal 2
+- `0x00001000`: Illegal 3
+- `0x00002000`: Illegal 4
+- `0x00004000`: Illegal 5
+- `0x00010000`: Illegal 6
+- `0x00020000`: Illegal 7
+- `0x00040000`: Illegal 8
+- `0x00080000`: Illegal 9
+- `0x00100000`: Illegal 10
+- `0x00200000`: Illegal 11
+- `0x00800000`: Illegal 12
+- `0x01000000`: Illegal 13
+- `0x04000000`: Illegal 14
+- `0x08000000`: Illegal 15
+- `0x20000000`: Illegal 16
 
 ## Minimap
 
