@@ -100,21 +100,21 @@ The rest of the header is either unknown or padding.
 
 # Slot Data
 
-Save slot indexes in the file:
+Each save slot has a static offset in the file, and each slot is structured identically.  The offsets are:
 
-- `0x00018` - Slot 0
-- `0x27028` - Slot 1
-- `0x4E038` - Slot 2
+- `0x00018` - Slot 1
+- `0x27028` - Slot 2
+- `0x4E038` - Slot 3
 
 Each slot is exactly 159,760 bytes. The game options start immediately after, at `0x75048`.
 
-**NOTE:** When I mention any file indexes from here on out in the “Slot Data” section, they’ll be _relative_ to the save slot. So if I say something’s at `0x108`, that means that for slot 0 it lives at `0x120`, for slot 1 it lives at `0x27130`, etc.
+**NOTE:** When I mention any file indexes from here on out in the “Slot Data” section, they’ll be _relative_ to the save slot. So if I say something’s at `0x108`, that means that for slot 1 it lives at `0x120`, for slot 2 it lives at `0x27130`, etc.
 
 ## General Info
 
-Load Screen timestamp: `0x0` (right at the beginning!)
-
-- Two bytes for the year, and then one each for month, day, hour, minute, and second.
+- Load Screen timestamp: `0x0` from the slot start
+  - Two bytes for the year, and then one each for month, day, hour, minute, and
+    second.
 
 Step Count: `0x108` - u32?
 
@@ -140,7 +140,167 @@ Spawn Point:
 - X coord: `0x1D4`
 - Y coord: `0x1D8`
 
-## Equipment Unlocks
+## Map Data
+
+### Cranks
+
+Crank data is stored at `0x8` from the slot start, as a list of 23 u16 values.
+The min/max values haven't yet been catalogued, but you can see the hex editor
+templates for the specific room mappings for all 23.
+
+### Chest Bitfields
+
+I suspect (but don’t know for sure yet) that all chests are near this point in the data, in a single large bitfield. 0 means the chest has not been opened yet, 1 means you’ve looted its contents. Note that merely setting a chest to open does **not** give you whatever was in that chest.
+
+`0x126`
+
+- `0x04` - Stamp Chest (in Egg Room)
+
+`0x127`
+
+- `0x20` - Map Chest
+
+`0x12A`
+
+- `0x01` - Clover Egg Chest
+
+`0x12C`
+
+- `0x10` - Fanny Pack Chest
+
+### Squirrel-Frightening Bitfields
+
+I suspect (but don’t know for sure yet) that all squirrels are near this point in the data, in a single large bitfield. 0 means the squirrel is happily eating a nut, 1 means you scared it away. _(_**_Note:_** _I assume that these go to 1 when you steal a nut, too. Have not tested that, though!)_
+
+`0x19C`
+
+- `0x20`: The first squirrel you see in the game
+
+### Ghost-Frightening Bitfields
+
+I suspect (but don’t know for sure yet) that all ghosts are near this point in the data, in a single large bitfield. 0 means the ghost is ready to give you a fright, 1 means you scared it away. _(_**_Note:_** _I do not yet know how this interacts with lighting candles.)_ These values should get set back to 0 if you die, though once again I don’t know how that interacts with candles.
+
+`0x1E7`
+
+- `0x01` - The ghost “blocking” the way to the map pickup and exit to the larger map, at the beginning.
+- `0x04` - The ghost you’re intended to frighten off first, after picking up fireworks for the first time.
+
+### Unlockable Doors and Moveable Walls
+
+Unlockable Doors (of the sort which are unlocked via "generic" inventory keys)
+and moveable walls are stored using very similar data structures in the game,
+which the hex editor patterns call `TileID`.  Each `TileID` structure consists
+of:
+
+ - Room Y coordinate: u8
+ - Room X coordinate: u8
+ - Tile Y coordinate: u8
+ - Tile X coordinate: u8 *(but only the bottom six bits)*
+ - Map Layer: The top two bits of the Tile X coordinate
+
+Note that the data stores the Y coordinates first, instead of X.
+
+In practice, all known instances of `TileID` structures in the game have used
+map layer 0, but the engine does check for those top two bits, specifically
+looking for layer 1.
+
+Additionally, the game stores the "next index" for the array, used by the
+engine to know where to write the next bit of data, but this index is stored
+rather far away from the arrays themselves, and uses a different byte width
+between the Doors and Walls arrays.
+
+Unlockable Doors are stored starting at `0x88` from the slot start, and the
+"next index" is stored as a u16 at `0x1AA` from the slot start.  There
+are 16 TileID entries available.  There are only six "valid" lockable door
+entries in the game, which are listed here with coordinates in the more-normal
+`x, y` order, rather than the `y, x` order they are stored in:
+
+ - Room (7, 4), Tile (9, 5), Layer 0
+ - Room (15, 8), Tile (38, 6), Layer 0
+ - Room (16, 10), Tile (4, 5), Layer 0
+ - Room (14, 13), Tile (6, 16), Layer 0
+ - Room (14, 15), Tile (27, 6), Layer 0
+ - Room (14, 15), Tile (32, 6), Layer 0
+
+Moveable Walls are stored starting at `0xC8` from the slot start, and the
+"next index" is stored as a u8 at `0x1B8` from the slot start.  There are
+16 TileID entries available.  Interestingly, there are technically 17
+moveable walls in the game (three of which are only available via cheating),
+and the game's bounds checks for this data structure are *not good*.
+Triggering the 17th wall opening will cause the engine to repeatedly
+increment the "next index" and write the new value over a large chunk of
+savegame data.  As of 2024-06-04, that has not yet been fixed.
+
+The 14 "valid" moveable wall entries are:
+
+ - Room (2, 5), Tile (2, 1), Layer 0
+ - Room (15, 5), Tile (6, 3), Layer 0
+ - Room (6, 6), Tile (16, 14), Layer 0
+ - Room (7, 6), Tile (16, 1), Layer 0
+ - Room (7, 6), Tile (5, 14), Layer 0
+ - Room (13, 7), Tile (29, 1), Layer 0
+ - Room (10, 8), Tile (16, 17), Layer 0
+ - Room (2, 9), Tile (1, 6), Layer 0
+ - Room (9, 10), Tile (39, 6), Layer 0
+ - Room (8, 11), Tile (33, 19), Layer 0
+ - Room (13, 11), Tile (39, 17), Layer 0
+ - Room (6, 13), Tile (36, 7), Layer 0
+ - Room (2, 19), Tile (9, 7), Layer 0
+ - Room (2, 19), Tile (31, 7), Layer 0
+
+The 3 "illegal" entries which could potentially fill up the array and
+cause an overflow if not removed, are:
+
+ - Room (12, 4), Tile (29, 4), Layer 0
+ - Room (3, 7), Tile (5, 3), Layer 0
+ - Room (13, 13), Tile (11, 8), Layer 0
+
+### Button-Door Bitfields
+
+First: the door buttons. I suspect (but don’t know for sure) that all door buttons are near this point in the data, in a single large bitfield. 0 means the button has not been pushed, 1 means the button has been pushed. The lights on the doorway are tied to this as well. Marking all necessary buttons as pushed technically _does not_ open the door, but as soon as you enter a room with all pushed-down buttons, the door will open anyway, so it’s not really that important
+
+`0x148`
+
+- `0x80`: The first button you come across if heading to pick up firecrackers for the first time
+
+`0x149`
+
+- `0x01`: The second button (across the water)
+- `0x04`: The final button (after going underneath)
+
+Now, the doors themselves. Again, I suspect (but don’t know for sure) that all doors are near this point in the data, in a single large bitfield. 0 means the door is closed, 1 means the door is open. You can set a door to open without having any of the buttons pressed down. _(I’m not sure exactly what happens if you then_ **_press_** _one of the buttons, though.)_
+
+`0x137`
+
+- `0x04`: The door opened by the buttons described above, in front of the intended first-time firecracker pickups
+
+There’s a second class of doors in the game which aren’t opened by buttons but by other means (such as keys). The one that I’ve investigated so far is just the Fanny Pack door (which AFAIK does *not* require a key), but this is definitely a bitfield:
+
+`0x1EC`
+
+- `0x04`: Fanny Pack door
+
+### Fruit Bitfields
+
+So far all I’ve looked at is the first couple “regular” fruits. Again, I suspect (but don’t know for sure) that all fruits are near this point in the data, in a single large bitfield. 0 means the fruit is still available, 1 means the fruit has been consumed. These bitfields should all get reset to 0 when you die.
+
+Known locations _(I did not try to enumerate the specific fruits at all, yet)_:
+
+- `0x178`
+
+### Firecracker Bitfields
+
+Again, I suspect (but don’t know for sure) that all firecracker plants are near this point in the data, in a single large bitfield. 0 means the firecracker is still available, 1 means that it’s been harvested. These bitfields should all get reset to 0 when you die.
+
+Known locations (these are all in that first intended firecracker-pickup area):
+
+- `0x178`
+- `0x179`
+- `0x17A`
+
+## Character/Collectibles Data
+
+### Equipment Unlocks
 
 Currently-selected Equipment: `0x1EA`
 
@@ -170,7 +330,7 @@ Equipment Unlock Bitfield: `0x1DC` - u16
 
 _(_**_TODO:_** _Have not yet looked into how the B.B. Wand is unlocked)_
 
-## Other Inventory Unlock Bitfields
+### Other Inventory Unlock Bitfields
 
 Not sure if it makes sense to group this separately from the “equippable” items, but these are items which show up in your inventory but which you don’t directly use (except in specific locations, like keys).
 
@@ -183,7 +343,7 @@ Not sure if it makes sense to group this separately from the “equippable” it
 - `0x40`: E Medal
 - `0x80`: Fanny Pack
 
-## Map Unlock Bitfield
+### Map Unlock Bitfield
 
 This bitfield controls what aspects of the map you’ve got unlocked.
 
@@ -193,93 +353,13 @@ This bitfield controls what aspects of the map you’ve got unlocked.
 - `0x04` - Stamp
 - `0x08` - Pencil
 
-## Egg Bitfields
+### Egg Bitfields
 
 I suspect (but don’t know for sure yet) that all eggs are near this point in the data, in a single large bitfield. Presumably that’d mean a big ol’ bitfield of 8 bytes. 0 means you don’t have the egg yet, 1 means you’ve got it. Setting these flags _does not_ do anything to the chests they come from, but it doesn’t appear to harm anything if you give yourself an egg, and then go collect it from the “proper” chest later.
 
 Known locations:
 
 - `0x18E` - includes the Clover egg, and seven others which sit next to it in the Egg Room
-
-## Chest Bitfields
-
-I suspect (but don’t know for sure yet) that all chests are near this point in the data, in a single large bitfield. 0 means the chest has not been opened yet, 1 means you’ve looted its contents. Note that merely setting a chest to open does **not** give you whatever was in that chest.
-
-`0x126`
-
-- `0x04` - Stamp Chest (in Egg Room)
-
-`0x127`
-
-- `0x20` - Map Chest
-
-`0x12A`
-
-- `0x01` - Clover Egg Chest
-
-`0x12C`
-
-- `0x10` - Fanny Pack Chest
-
-## Squirrel-Frightening Bitfields
-
-I suspect (but don’t know for sure yet) that all squirrels are near this point in the data, in a single large bitfield. 0 means the squirrel is happily eating a nut, 1 means you scared it away. _(_**_Note:_** _I assume that these go to 1 when you steal a nut, too. Have not tested that, though!)_
-
-`0x19C`
-
-- `0x20`: The first squirrel you see in the game
-
-## Ghost-Frightening Bitfields
-
-I suspect (but don’t know for sure yet) that all ghosts are near this point in the data, in a single large bitfield. 0 means the ghost is ready to give you a fright, 1 means you scared it away. _(_**_Note:_** _I do not yet know how this interacts with lighting candles.)_ These values should get set back to 0 if you die, though once again I don’t know how that interacts with candles.
-
-`0x1E7`
-
-- `0x01` - The ghost “blocking” the way to the map pickup and exit to the larger map, at the beginning.
-- `0x04` - The ghost you’re intended to frighten off first, after picking up fireworks for the first time.
-
-## Door Bitfields
-
-First: the door buttons. I suspect (but don’t know for sure) that all door buttons are near this point in the data, in a single large bitfield. 0 means the button has not been pushed, 1 means the button has been pushed. The lights on the doorway are tied to this as well. Marking all necessary buttons as pushed technically _does not_ open the door, but as soon as you enter a room with all pushed-down buttons, the door will open anyway, so it’s not really that important
-
-`0x148`
-
-- `0x80`: The first button you come across if heading to pick up firecrackers for the first time
-
-`0x149`
-
-- `0x01`: The second button (across the water)
-- `0x04`: The final button (after going underneath)
-
-Now, the doors themselves. Again, I suspect (but don’t know for sure) that all doors are near this point in the data, in a single large bitfield. 0 means the door is closed, 1 means the door is open. You can set a door to open without having any of the buttons pressed down. _(I’m not sure exactly what happens if you then_ **_press_** _one of the buttons, though.)_
-
-`0x137`
-
-- `0x04`: The door opened by the buttons described above, in front of the intended first-time firecracker pickups
-
-There’s a second class of doors in the game which aren’t opened by buttons but by other means (such as keys). The one that I’ve investigated so far is just the Fanny Pack door (which AFAIK does *not* require a key), but this is definitely a bitfield:
-
-`0x1EC`
-
-- `0x04`: Fanny Pack door
-
-## Fruit Bitfields
-
-So far all I’ve looked at is the first couple “regular” fruits. Again, I suspect (but don’t know for sure) that all fruits are near this point in the data, in a single large bitfield. 0 means the fruit is still available, 1 means the fruit has been consumed. These bitfields should all get reset to 0 when you die.
-
-Known locations _(I did not try to enumerate the specific fruits at all, yet)_:
-
-- `0x178`
-
-## Firecracker Bitfields
-
-Again, I suspect (but don’t know for sure) that all firecracker plants are near this point in the data, in a single large bitfield. 0 means the firecracker is still available, 1 means that it’s been harvested. These bitfields should all get reset to 0 when you die.
-
-Known locations (these are all in that first intended firecracker-pickup area):
-
-- `0x178`
-- `0x179`
-- `0x17A`
 
 ## Minimap
 
