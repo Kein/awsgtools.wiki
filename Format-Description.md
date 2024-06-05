@@ -407,9 +407,19 @@ there.  See the hex editor patterns for room mappings.
 
 Frightened ghosts will respawn on player death (unless a candle has
 been lit in their room), and this is stored in a u16 bitfield at
-`0x1E6` from the start of the slot.  11 of the bits are used.  The
-room mappings have not been completely sorted, but you can see some
-room mappings in the hex editor pattern.
+`0x1E6` from the start of the slot.  11 of the bits are used. 
+
+ - Ghost at Room (08,06)
+ - Ghost at Room (04,07)
+ - Ghost at Room (06,07)
+ - Ghost at Room (06,09)
+ - Ghost at Room (15,09) *(top)*
+ - Ghost at Room (15,09) *(left)*
+ - Ghost at Room (15,09) *(right)*
+ - Ghost at Room (05,13)
+ - Ghost at Room (10,13)
+ - Ghost at Room (16,13)
+ - Ghost at Room (07,14)
 
 ### Frightened Squirrels Bitfield
 
@@ -424,11 +434,11 @@ the Wheel cage is open (in Mother Lynx's lair) is at `0x19E` from the
 start of the slot data.  There are only six bits actually used in
 the field:
 
-- `0x01`: Caged Cat 1 at 16,18
-- `0x02`: Caged Cat 2 at 16,18
-- `0x04`: Caged Cat 3 at 16,18
-- `0x08`: Caged Cat 1 at 14,19
-- `0x10`: Caged Cat 2 at 14,19
+- `0x01`: Caged Cat 1 at Room (16,18)
+- `0x02`: Caged Cat 2 at Room (16,18)
+- `0x04`: Caged Cat 3 at Room (16,18)
+- `0x08`: Caged Cat 1 at Room (14,19)
+- `0x10`: Caged Cat 2 at Room (14,19)
 - `0x20`: Wheel Cage
 
 ### Elevators / Moving Platforms
