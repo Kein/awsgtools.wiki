@@ -362,7 +362,7 @@ stored in this order:
 
  - Room (7, 11)
  - Room (5, 15)
- - Three in Room (2,17)
+ - Three in Room (2,17) *(ordered left to right)
 
 ### Picked-Fruit Bitfield
 
@@ -370,7 +370,9 @@ Fruit only respawns in the game when your character dies, so the savegame
 keeps track of exactly which fruit has been picked.  This is done via a
 128-bit field starting at `0x170` from the start of the slot data.  These
 have not been fully mapped, but you can get many room mappings from the
-hex editor patterns.  It looks like 115 of the bits are actually in-use.
+hex editor patterns. Be wary that some of them are currently misfiled as
+xy_id in the template. Seems like 115 of the bits are actually in-use, 
+which corresponds to the amount of fruits in the game *(80 pink, 31 blue, 4 large blue fruits)*.
 
 ### Firecracker Bitfield
 
