@@ -66,8 +66,12 @@ checksum doesn't match, the game will spawn a Manticore friend to help you play
 with your internal organs more efficiently. Fortunately it's simple to compute:
 simply start with 0, and walk through the file XORing each byte into the
 previous result (making sure to skip any existing checksum byte in the file).
-Sample code to "fix" the checksum on a file on-disk can be found here:
-<https://gist.github.com/apocalyptech/8f8815c06bde9cd46d5170e1548c1e66>
+
+Code examples for fixing the checksum:
+ - [Standalone Python script to fix the checksum](https://gist.github.com/apocalyptech/8f8815c06bde9cd46d5170e1548c1e66)
+ - [010 Editor Hash Calculation](https://github.com/Kein/awsgtools/blob/022bce1d551f52e9499fefb6ffa56075fa8ecfe2/templates/AW_SaveData.bt#L1591-L1607)
+ - [ImHex Hash Calculation](https://github.com/Kein/awsgtools/blob/022bce1d551f52e9499fefb6ffa56075fa8ecfe2/templates/AW_SaveData.hexpat#L1592-L1608)
+ - [animalwellsave calculation](https://github.com/apocalyptech/animalwellsave/blob/c60a748ac59450a6adadbb57d162b4be4dbb8f83/animalwellsave/savegame.py#L1599-L1614)
 
 The next u8 (at `0xE`) is used during the game runtime, to indicate whether an
 invalid hash was seen.  It's not actually used from the savefile.
@@ -890,6 +894,10 @@ The format of each stamp is:
 1. u16 - X coordinate (in minimap pixels)
 2. u16 - Y coordinate (in minimap pixels)
 3. u16 - Icon, using the same values as above
+
+When the player deletes a stamp in the game, the engine will copy the *last*
+stamp into the deleted index and then decrement the index, so deletions
+will only re-order the last stamp in the list.
 
 ### Revealed Data
 
