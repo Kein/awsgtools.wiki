@@ -10,9 +10,12 @@ version is likely to be the [010 Editor
 Template](https://github.com/Kein/awsgtools/blob/main/templates/AW_SaveData.bt),
 but the [ImHex
 Pattern](https://github.com/Kein/awsgtools/blob/main/templates/AW_SaveData.hexpat)
-should be good as well.  This document will strive to be reasonably complete
-and offer some more in-depth documentation about the various bits of data, but
-the editor templates are likely to be a bit more complete and well-proofread.
+should be good as well.
+
+This document will strive to be reasonably complete, though, and and offer some
+more in-depth documentation about the various bits of data.  Some information
+in here might be useful for someone looking to develop a tool to alter the
+data.
 
 # Header Info
 
