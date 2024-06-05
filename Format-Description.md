@@ -312,7 +312,7 @@ in order -- the other four are unused (as far as we know).
 
 ### Buttons
 
-There are four colors of buttons in the game:
+There are four colors of buttons in the game which are stored in the save data:
 
  - Yellow buttons stay pressed down when pressed once
  - Purple buttons will pop back up without constant pressure (until
