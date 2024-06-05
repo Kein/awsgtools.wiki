@@ -687,6 +687,119 @@ So, if you're developing a tool which can give the player the Disc or
 Mock Disc, make sure to provide some avenue to set the quest states
 properly too!
 
+### Another Progress Bitfield
+
+There's a separate u16 bitfield at `0x21C` from the slot start which defines
+some other quest-like parameters.  These are mostly related to very early
+game, but they also have a flag for having the house key drop, after the
+first set of credits.  The known possible flags:
+
+- `0x01` - Game Started
+- `0x02` - *(unknown)*
+- `0x04` - Ready To Hatch
+- `0x08` - Show HP Bar
+- `0x10` - Drop House Key
+
+### Manticores
+
+Both the Blue and Red Manticore states are tracked in a pair of u8 values.
+The Blue Manticore is at `0x1F0` from the slot start, and the Red
+Manticore is at `0x1F1` from the slot start.  Valid values appear to be one
+of these three:
+
+- 0: Default/Unknown
+- 1: In Overworld (will attack the player)
+- 2: In Space (will be peaceful)
+
+### Kangaroo Encounters / K. Shards
+
+It's a bit difficult to know whether this should got in the map area, the
+player status area, or the quest/progression area.  Anyway, here it is
+for now.
+
+The Kangaroo will drop three K. Shards which together are used to unlock
+the K. Medal Circular Recess.  The save format will store the exact location
+of any dropped shards which have yet to be picked up, and will retain that
+information in the structure after the player has picked up and/or placed
+the shards.  The combined state of all three of these structures will
+determine when the K. Medal door opens.
+
+Each of the three encounters has the same structure:
+
+- A float (four byte) defining the in-room X position of the dropped bag
+- A float (four byte) defining the in-room Y position of the dropped bag
+- A u8 defining the room X coordinate in which the bag's found
+- A u8 defining the room Y coordinate in which the bag's found
+- A u8 defining the shard state.  This will be one of four values:
+  - 0: Not Present
+  - 1: Dropped by Kangaroo
+  - 2: Picked Up
+  - 3: Inserted
+- A u8 "Encounter ID."  This will be a value from 0 to 4, and the IDs
+  correspond to specific room values (so the room coordinates will
+  always match up to the same IDs).
+  - 0: Room (6, 6) *(one potential valid in-room position: 38, 104)*
+  - 1: Room (9, 11) *(one potential valid in-room position: 156, 136)*
+  - 2: Room (12, 11) *(one potential valid in-room position: 16, 144)*
+  - 3: Room (9, 13) *(one potential valid in-room position: 147, 144)*
+  - 4: Room (16, 16) *(one potential valid in-room position: 154, 128)*
+
+The three encounters start at `0x1F4` past the slot start.
+
+After the final encounter, there are two more bits of data.  First,
+a u8 defining the next encounter where the Kangaroo will show up (at
+`0x218` past the start of the slot data).  The ID will match the
+Encounter IDs enumerated above.  Then, at `0x219` past the slot start,
+another u8 will define the current Kangaroo state, which should be
+one of these values:
+
+- 0: Idle
+- 1: Running Away
+- 2: Attacking
+
+In my own testing, I found those statuses to be somewhat difficult
+to predict apart from "Attacking" (though perhaps I was just making
+some silly mistakes), so to ensure that the Kangaroo shows up
+immediately at a particular location, set its status to Attacking.
+
+### Flame States
+
+Flame states are stored as four u8 values, starting at `0x21E` from
+the slot start.  The valid values appear to be:
+
+- 0: Sealed *(the default state)*
+- 1: Cracked
+- 2: Cracked More
+- 3: Glass Broken
+- 4: Flame Collected *(in player inventory)*
+- 5: Flame Placed
+
+The order of u8 values is:
+1. B. Flame
+2. P. Flame
+3. V. Flame
+4. G. Flame
+
+### Teleport / Portal Bitfields
+
+There are two bitfields which respectively define which portals have
+been "seen" (and will therefore open up when the player next plays
+the flute at the control area), and which portals are already open.
+These are u8 bitfields, and the "seen" field is at `0x223` past the
+start of the slot, and the "active" field is at `0x224` past the
+start of the slot.  The masks are:
+
+- `0x01` - *(unused)*
+  - *Does not control the Eel/Bonefish portal; that is done via a Quest
+    flag instead.*
+- `0x02` - Frog
+- `0x04` - Fish
+- `0x08` - Bear
+- `0x10` - Dog
+- `0x20` - Bird
+- `0x40` - Squirrel
+- `0x80` - Hippo
+
 ## Minimap
 
 "Basic" minimap data is stored as a single bit for each "pixel” of the minimap. The game engine fills in the colors as-appropriate, and will update the map depending on the actual game state (if walls have been demolished, etc).
