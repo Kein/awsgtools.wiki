@@ -169,7 +169,11 @@ The player's spawnpoint is stored as a pair of u32 values, at `0x1D4` from the
 start of the slot, with the X value first, and Y value second.  Note that
 the upper-left room on the map is coordinate (2, 4).  If there is a phone in
 the room specified, the player will spawn next to the phone -- otherwise,
-they will spawn in the most upper-left corner available.
+they will spawn in the most upper-left corner available.  (Note that technically
+the player will spawn at "Tile ID 16," for folks who have been diving into
+map editing.  That tile tends to be placed next to the phone, but it can
+technically be moved around anywhere, or even added to other rooms with the
+proper tools, though that's outside the remit of the save format.)
 
 Spawning outside the map boundaries just gives you a featureless black screen
 and an inability to do anything but access the Esc pause menu, alas.
@@ -715,6 +719,8 @@ includes some door states for the office area, etc.
 - `0x40000000`: No Disc in Dog Head Statue *(where the Disc is acquired)*
 - `0x80000000`: *(unknown)*
 
+#### Disc / Mock Disc Details
+
 The couple of quest states relating to the Disc / Mock Disc are of particular
 interest, because the game state can vary quite a bit depending on the state
 of those two flags, the presence of the Disc in your Equipment, and the
@@ -740,6 +746,13 @@ achieved without save/memory editing.  See the sheet for full details.
 So, if you're developing a tool which can give the player the Disc or
 Mock Disc, make sure to provide some avenue to set the quest states
 properly too!
+
+#### Chameleon Details
+
+Setting the Defeated Chameleon flag (`0x1000`) will also remove the
+chameleon at (14, 9) and the chameleon statue at (14, 10), in addition
+to the main boss at (13, 5).  Likewise, clearing the flag will cause
+all three to reappear.
 
 ### Another Progress Bitfield
 
