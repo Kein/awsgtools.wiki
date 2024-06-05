@@ -402,7 +402,7 @@ room mappings.  Only 13 of the bits are actually used.
 
 The 16-bit bitfield which controls which cat cages are open, and whether
 the Wheel cage is open (in Mother Lynx's lair) is at `0x19E` from the
-start of the slot data.  There are only five bits actually used in
+start of the slot data.  There are only six bits actually used in
 the field:
 
 - `0x01`: Caged Cat 1 at 16,18
@@ -524,7 +524,7 @@ intended. Bottom line, if you're enabling equipment with save editing, just be
 sure to make sure this field is set to one of the items you've added to the
 save.
 
-### Other Inventory
+### Other Inventory Bitfield
 
 Other items which show up in your inventory are stored in a u8 bitfield at
 `0x1DE` from the start of the slot.  This includes a few items which are
@@ -538,29 +538,6 @@ no longer used in the game.  Valid values are:
 - `0x20`: *(Unused Key)*
 - `0x40`: E. Medal
 - `0x80`: F. Pack
-
-### Other Inventory Unlock Bitfields
-
-Not sure if it makes sense to group this separately from the "equippable" items, but these are items which show up in your inventory but which you don't directly use (except in specific locations, like keys).
-
-`0x1DE`
-
-- `0x02`: S Medal
-- `0x08`: House Key (I think, could have that switched with Office)
-- `0x10`: Office Key (I think, could have that switched with House)
-- `0x20`: Unused Key _(literally not used in the game at all)_
-- `0x40`: E Medal
-- `0x80`: Fanny Pack
-
-### Map Unlock Bitfield
-
-This bitfield controls what aspects of the map you've got unlocked.
-
-`0x1ED`
-
-- `0x02` - The map itself
-- `0x04` - Stamp
-- `0x08` - Pencil
 
 ### Egg Bitfield
 
