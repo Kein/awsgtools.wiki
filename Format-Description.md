@@ -711,13 +711,26 @@ includes some door states for the office area, etc.
 - `0x00400000`: Teleport Torus Active
 - `0x00800000`: Manticore Egg Placed
 - `0x01000000`: Defeated Bat
-- `0x02000000`: Freed Wheel Ostrich
-- `0x04000000`: Defeated Wheel Ostrich
+- `0x02000000`: Freed Ostrich
+- `0x04000000`: Defeated Ostrich
 - `0x08000000`: Fighting Eel
 - `0x10000000`: Defeated Eel
 - `0x20000000`: No Disc in Dog Shrine *(the one that unlocks P. Flame)*
 - `0x40000000`: No Disc in Dog Head Statue *(where the Disc is acquired)*
 - `0x80000000`: *(unknown)*
+
+Note that the "Defeated Ostrich" mask (`0x4000000`) controls both the
+ground-based ostrich guarding the Yoyo area, and the wheel ostrich guarding
+the G. Flame.  If attempting to clear out the Defeated/Freed Ostrich
+flags, be sure to un-press at least one of the relevant buttons, otherwise
+the Wheel Ostrich will automatically free itself again when you next enter
+the room.  Also note that freeing the Wheel Ostrich will stop its relevant
+elevator, so that data might need cleaning up.
+
+Also note that in a vanilla game, both the "Freed Ostrich" and "Defeated
+Ostrich" flags will be set after the encounter.  For the Eel encounter,
+though, the "Fighting Eel" flag will be cleared out once "Defeated Eel"
+is set.
 
 #### Disc / Mock Disc Details
 
