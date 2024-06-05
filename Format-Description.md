@@ -554,14 +554,14 @@ no longer used in the game.  Valid values are:
 - `0x04`: Cake *(from the alpha, unused)*
 - `0x08`: House Key
 - `0x10`: Office Key
-- `0x20`: *(Unused Key)*
+- `0x20`: Closet Key *(from the alpha, unused)*
 - `0x40`: E. Medal
 - `0x80`: F. Pack
 
 ### Egg Bitfield
 
 The eggs you acquire are stored in a 64-bit field starting at `0x188` from
-the start of the slot data, and all 64 bits are used.  The bitfield is set
+the start of the slot data, and all 64 bits are used. The bitfield is set
 up like so:
 
 - `0x0000000000000001`: Reference Egg
@@ -633,8 +633,10 @@ up like so:
 
 The bunnies that you've collected are stored in a 32-bit field starting
 at `0x198` from the start of the slot.  Technically all 32 bits are
-used, but unlocking any of the "illegal" bunnies will make BDTP
-impossible to solve.
+used, but unlocking any of the "illegal" bunnies will make BDTP impossible 
+to solve and prevent you from executing it entirely, "since the BDTP
+path is xored with your bunny flags" to see if you're on the right path.
+(Explanation by: @Randomiser on Discord)
 
 The valid bunny bitmasks are:
 
