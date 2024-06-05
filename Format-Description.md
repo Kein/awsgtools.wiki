@@ -453,8 +453,22 @@ elevators.  The known values:
 - `0x08` - Dog *(0 down, 1 up)*
 
 Then, finally, at `0x3E9` from the slot start, there's another u8
-bitfield which defines which elevators are active.  At the moment
-these have not really been mapped out.
+bitfield which defines which elevators are *inactive*.  A `0` in
+this field indicates that the elevator is moving as per usual,
+and a `1` indicates that it's been stopped.  These have not really
+been mapped out much yet, but the known values are:
+
+- `0x001` - Elevator1
+- `0x002` - Elevator2
+- `0x004` - Wheel Ostrich Elevator *(gets disabled when the Wheel Ostrich is freed)*
+- `0x008` - Elevator4
+- `0x010` - Elevator5 *(Disabled from game start)*
+- `0x020` - Elevator6 *(Disabled from game start)*
+- `0x040` - Elevator7 *(Disabled from game start)*
+- `0x080` - Elevator8
+
+The ones disabled from the game start are likely to be the ones
+which only move when using the Wheel equipment.
 
 ### Stalactites / Stalagmites / Icicles
 
