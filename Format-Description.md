@@ -20,12 +20,12 @@ data.
 # Header Info
 
 The first u32 of the file is a version field – was 2 at one point during
-prerelease, and as of writing is 9. Probably worth checking this if you're
+pre-release, and as of writing is 9. Probably worth checking this if you're
 writing any tools.
 
 The next u32 (at `0x04`) holds the achievements that have been earned.  It's
 not known if merely setting these values in the save will cause the
-achievements to be applied to your Steam account.  The bitfield is structured
+achievements to be applied to your Steam account. The bitfield is structured
 like so:
 
 - `0x000001` - *(unused?  Marked as "Platinum" on the 010 Template)*
@@ -368,11 +368,12 @@ stored in this order:
 
 Fruit only respawns in the game when your character dies, so the savegame
 keeps track of exactly which fruit has been picked.  This is done via a
-128-bit field starting at `0x170` from the start of the slot data.  These
-have not been fully mapped, but you can get many room mappings from the
-hex editor patterns. Be wary that they are filed as xy_id in the template. 
-Seems like 115 of the bits are actually in-use, which fits with the
-amount of fruits in the game *(80 pink, 31 blue, 4 large blue fruits)*.
+128-bit field starting at `0x170` from the start of the slot data.  Fruits
+are stored in the xy room order => yx tile order.  Be aware that they are 
+filed under xy_id room coordinates in the template.  115 of the bits are
+in use, covering all in-game fruit: 80 pink, 31 blue, 4 large blue fruit.
+Some fruit names are missing from the template at the time of writing but 
+they have all been identified.
 
 ### Firecracker Bitfield
 
@@ -380,7 +381,7 @@ Like fruit, firecrackers only respawn in the game when your character
 dies, so the savegame keeps track of those, too.  This is done via a
 64-bit field starting at `0x180` from the start of the slot data.  These
 have not been fully mapped, but you can get many room mappings from the
-hex editor patterns.  It looks like all 64 bits are used.
+hex editor patterns.  All 64 bits are used.
 
 ### Lit Candle Bitfield
 
