@@ -945,4 +945,56 @@ Pencil data and the destruction layer.
 
 # Game Options
 
-ANIMAL SICK has pretty thoroughly figured that section out – we'll paste that in here once we get permission for that. The options start just after the last save slot, at `0x75048`.
+The game options start at the very end of the file, at position `0x75048`.
+First up, at that address, is a u16 bitfield with the following known
+values:
+
+- `0x0001` - Scanlines
+- `0x0002` - Fullscreen
+- `0x0004` - Show Time
+- `0x0008` - Show Steps
+- `0x0010` - Vibration
+- `0x0020` - Forced Save Mode
+- `0x0040` - Reduce Flashing
+- `0x0080` - Override Controller Style
+- `0x0200` - Swap Confirm/Cancel
+- `0x0400` - Ignore BG Input
+- `0x0800` - Gamepad Speaker Off *(possibly reverted?)*
+
+Then at pos `0x7504A` is a u8 value which defines the language used:
+
+- 0: English
+- 1: Spanish
+- 2: French
+- 3: Italian
+- 4: German
+- 5: Chinese
+- 6: Korean
+- 7: Japanese
+- 8: Portuguese
+- 9: Ukrainian
+- 10: Russian
+
+Next, starting at `0x7504B` are five u8 values which are best left alone.
+The first is a possible demo mode toggle, which crashes the game, the
+second seems to always be `1`, and the other three are unknown.
+
+After that, at `0x75050` and `0x75054` are float values to define the
+volume for SFX and Music, respectively.
+
+Next, the controller style is a u8 at `0x75058` and should be one of these
+values:
+
+- 0: PS5
+- 1: XBox
+- 2: Nintendo
+- 3: Keyboard
+
+Finally, the u8 at `0x75059` describes the current graphics setting:
+
+- 0: Good
+- 1: Better
+- 2: Best
+
+The remainder of the header appears to just be null-byte padding.
+
