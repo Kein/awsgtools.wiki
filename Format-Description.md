@@ -800,17 +800,14 @@ start of the slot.  The masks are:
 - `0x40` - Squirrel
 - `0x80` - Hippo
 
-## Minimap
+## Minimap Data
 
-"Basic" minimap data is stored as a single bit for each "pixel” of the minimap. The game engine fills in the colors as-appropriate, and will update the map depending on the actual game state (if walls have been demolished, etc).
+### Stamps
 
-Each minimap room is 40x22 pixels, so that's five bytes for a single row across a room, and 110 bytes total for the room. Even though the playable game area is 16x16 rooms, the minimap (and the _actual_ map, technically), is 20x24, with the 16x16 playable area centered in there. There are four empty rows of rooms on the top+bottom, and two columns of empty rooms on the sides. So, that yields 52,800 bytes of info for the minimap as a whole.
-
-Structurally, it's stored sort of like an image; one big row at a time. So the _entire_ first row comes first (for all rooms at the "top"), then the next row down, etc. The minimap starts at `0x3EC` and runs up until `0xD22C` (non-inclusive).
-
-Immediately after the "main" minimap data area is a single (presumably unused) byte, and then another chunk of 52,800 bytes which describe the "pencil” data which can be drawn by the player. It's in the same format as the main minimap data. That starts at `0xD22D` and runs up until `0x1A06D` (non-inclusive).
-
-Stamps are stored earlier in the game data, starting at `0x225`. The first bit of data is a u8 describing how many stamps have been placed. Next is a u16 which stores the stamp icon that's currently selected by the player. The values are:
+Stamps are stored starting at `0x225` from the slot start. The first u8 there
+describes how many stamps have been placed.  Immediately after is a u16
+which stores the stamp icon that's currently selected by the player.  The values
+are:
 
 - 0: Chest
 - 1: Heart
@@ -821,15 +818,46 @@ Stamps are stored earlier in the game data, starting at `0x225`. The first bit o
 - 6: Diamond "grid"
 - 7: Question Mark
 
-(a u16 is a bit overkill for that, but it's what the game seems to use).
+Then after that are 64 slots for stamp descriptions. The game will compact them
+into a consecutive list as stamps are deleted, so editors don't need to check for
+"null" stamps or anything; just read in however many the save says are there.
+The format of each stamp is:
 
-Then after that are 64 slots for stamp descriptions. The game will compact them into a consecutive list as stamps are deleted, so you don't need to check for "null" stamps or anything; just read in however many the save says are there. The format of each stamp is:
+1. u16 - X coordinate (in minimap pixels)
+2. u16 - Y coordinate (in minimap pixels)
+3. u16 - Icon, using the same values as above
 
-1. u16 - x coordinate (in minimap pixels)
-2. u16 - y coordinate (in minimap pixels)
-3. u16 - icon, using the same values as above
+### Revealed Data
 
-The stamp data should end at byte `0x3A7` (so `0x3A8` would be the next-free byte for other data).
+"Basic" minimap data is stored as a single bit for each "pixel" of the minimap.
+The game engine fills in the colors as-appropriate, and will update the map
+depending on the actual game state (if walls have been demolished, etc).
+
+Each minimap room is 40x22 pixels, so that's five bytes for a single row across
+a room, and 110 bytes total for the room. Even though the playable game area is
+16x16 rooms, the minimap (and the *actual* map, technically), is 20x24, with
+the 16x16 playable area centered in there. There are four empty rows of rooms
+on the top+bottom, and two columns of empty rooms on the sides. So, that yields
+52,800 bytes of info for the minimap as a whole.
+
+Structurally, it's stored sort of like an image; one big row at a time. So the
+*entire* first row comes first (for all rooms at the "top"), then the next row
+down, etc. The minimap data starts at `0x3EC`.
+
+### Pencil Layer
+
+The minimap pencil layer is structure identically to the "revealed" minimap
+data, and it starts at `0xD22D` from the start of the slot data.  Note that
+there is a single unused byte inbetween the main "revealed" data and the
+pencil data.
+
+### Destruction Layer
+
+The game also keeps track of which tiles have been destroyed (whether via the
+top, Manticore lasers, detonators, or whatever) in another identical format
+to the minimap.  This starts at `0x1A06E` from the start of the slot data.
+Like with the Pencil layer, note that there's an empty byte inbetween the
+Pencil data and the destruction layer.
 
 # Game Options
 
