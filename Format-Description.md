@@ -180,7 +180,18 @@ and an inability to do anything but access the Esc pause menu, alas.
 
 Crank data is stored at `0x8` from the slot start, as a list of 23 u16 values.
 The min/max values haven't yet been catalogued, but you can see the hex editor
-templates for the specific room mappings for all 23.
+templates for the specific room mappings for all 23.  The puzzle-specific cranks
+are listed here, though:
+
+- Indexes 7 and 8 are for the water reservoir puzzle at (7, 11)
+  - One "solved" state for these would be 464, 64624
+- Indexes 13, 14, and 15 are for the water reservoir puzzle at (4, 15)
+  - One "solved" state for these would be 63840, 1584, 32
+- Indexes 16 and 17 are for the seahorse boss reservoir puzzle at (2, 17)
+  - This one doesn't have a fully-solved state since solving the puzzle requires
+    moving them around to make use of the seahorse
+- Indexes 19, 20, and 21 are for the levers at the sine wave puzzle at (15, 17)
+  - One "solved" state for these would be 40, 168, 140
 
 ### Chest Bitfields
 
