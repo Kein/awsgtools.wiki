@@ -1,4 +1,4 @@
-`AnimalWell.sav` is a monolithic file containing “global” state info
+`AnimalWell.sav` is a monolithic file containing "global" state info
 (figurines, etc), individual save slots, and game options all wrapped up into
 one. It has a fixed size of 479,360 bytes (at least at time of writing), so any
 given bit of information can be hardcoded with an index, if you're looking to
@@ -56,14 +56,14 @@ changing this value 50 times should let you see all segments in a singleplayer
 session.
 
 The next u8 (at `0xC`) is the last-active save slot (0, 1, or 2), used by the
-main menu “continue” option.
+main menu "continue" option.
 
 The next u8 (at `0xD`) is an XOR-based checksum of the entire file. If the
 checksum doesn't match, the game will spawn a Manticore friend to help you play
 with your internal organs more efficiently. Fortunately it's simple to compute:
 simply start with 0, and walk through the file XORing each byte into the
 previous result (making sure to skip any existing checksum byte in the file).
-Sample code to “fix” the checksum on a file on-disk can be found here:
+Sample code to "fix" the checksum on a file on-disk can be found here:
 <https://gist.github.com/apocalyptech/8f8815c06bde9cd46d5170e1548c1e66>
 
 The next u8 (at `0xE`) is used during the game runtime, to indicate whether an
@@ -104,7 +104,7 @@ Each save slot has a static offset in the file, and each slot is structured iden
 
 Each slot is exactly 159,760 bytes. The game options start immediately after, at `0x75048`.
 
-**NOTE:** When I mention any file indexes from here on out in the “Slot Data” section, they'll be _relative_ to the save slot. So if I say something's at `0x108`, that means that for slot 1 it lives at `0x120`, for slot 2 it lives at `0x27130`, etc.
+**NOTE:** When I mention any file indexes from here on out in the "Slot Data" section, they'll be _relative_ to the save slot. So if I say something's at `0x108`, that means that for slot 1 it lives at `0x120`, for slot 2 it lives at `0x27130`, etc.
 
 ## General Info
 
@@ -186,7 +186,7 @@ I suspect (but don't know for sure yet) that all ghosts are near this point in t
 
 `0x1E7`
 
-- `0x01` - The ghost “blocking” the way to the map pickup and exit to the larger map, at the beginning.
+- `0x01` - The ghost "blocking" the way to the map pickup and exit to the larger map, at the beginning.
 - `0x04` - The ghost you're intended to frighten off first, after picking up fireworks for the first time.
 
 ### Doors
@@ -458,7 +458,7 @@ save.
 
 ### Other Inventory Unlock Bitfields
 
-Not sure if it makes sense to group this separately from the “equippable” items, but these are items which show up in your inventory but which you don't directly use (except in specific locations, like keys).
+Not sure if it makes sense to group this separately from the "equippable" items, but these are items which show up in your inventory but which you don't directly use (except in specific locations, like keys).
 
 `0x1DE`
 
@@ -597,13 +597,13 @@ The "illegal" bunny bitmasks are:
 
 ## Minimap
 
-“Basic” minimap data is stored as a single bit for each “pixel” of the minimap. The game engine fills in the colors as-appropriate, and will update the map depending on the actual game state (if walls have been demolished, etc).
+"Basic" minimap data is stored as a single bit for each "pixel” of the minimap. The game engine fills in the colors as-appropriate, and will update the map depending on the actual game state (if walls have been demolished, etc).
 
 Each minimap room is 40x22 pixels, so that's five bytes for a single row across a room, and 110 bytes total for the room. Even though the playable game area is 16x16 rooms, the minimap (and the _actual_ map, technically), is 20x24, with the 16x16 playable area centered in there. There are four empty rows of rooms on the top+bottom, and two columns of empty rooms on the sides. So, that yields 52,800 bytes of info for the minimap as a whole.
 
-Structurally, it's stored sort of like an image; one big row at a time. So the _entire_ first row comes first (for all rooms at the “top”), then the next row down, etc. The minimap starts at `0x3EC` and runs up until `0xD22C` (non-inclusive).
+Structurally, it's stored sort of like an image; one big row at a time. So the _entire_ first row comes first (for all rooms at the "top"), then the next row down, etc. The minimap starts at `0x3EC` and runs up until `0xD22C` (non-inclusive).
 
-Immediately after the “main” minimap data area is a single (presumably unused) byte, and then another chunk of 52,800 bytes which describe the “pencil” data which can be drawn by the user. It's in the same format as the main minimap data. That starts at `0xD22D` and runs up until `0x1A06D` (non-inclusive).
+Immediately after the "main" minimap data area is a single (presumably unused) byte, and then another chunk of 52,800 bytes which describe the "pencil” data which can be drawn by the user. It's in the same format as the main minimap data. That starts at `0xD22D` and runs up until `0x1A06D` (non-inclusive).
 
 Stamps are stored earlier in the game data, starting at `0x225`. The first bit of data is a u8 describing how many stamps have been placed. Next is a u16 which stores the stamp icon that's currently selected by the user. The values are:
 
@@ -613,12 +613,12 @@ Stamps are stored earlier in the game data, starting at `0x225`. The first bit o
 - 3: Diamond-or-whatever
 - 4: Spiral
 - 5: Flame
-- 6: Diamond “grid”
+- 6: Diamond "grid"
 - 7: Question Mark
 
 (a u16 is a bit overkill for that, but it's what the game seems to use).
 
-Then after that are 64 slots for stamp descriptions. The game will compact them into a consecutive list as stamps are deleted, so you don't need to check for “null” stamps or anything; just read in however many the save says are there. The format of each stamp is:
+Then after that are 64 slots for stamp descriptions. The game will compact them into a consecutive list as stamps are deleted, so you don't need to check for "null" stamps or anything; just read in however many the save says are there. The format of each stamp is:
 
 1. u16 - x coordinate (in minimap pixels)
 2. u16 - y coordinate (in minimap pixels)
