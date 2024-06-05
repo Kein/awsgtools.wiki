@@ -71,7 +71,7 @@ invalid hash was seen.  It's not actually used from the savefile.
 
 The next u32 (at `0x10`) is a bitfield containing global unlocks, including the
 various figurines in the game:
-- `0x000001` - StopWatch
+- `0x000001` - Stopwatch
 - `0x000002` - Pedometer
 - `0x000004` - Pink Phone
 - `0x000008` - Souvenir Cup
@@ -125,6 +125,8 @@ Each slot is exactly 159,760 bytes. The game options start immediately after, at
 - Total Deaths: u16 at `0x1E4` from the slot start
   - The skulls in the B.B. Wand / Souvenir Cup / Pink Phone / Smiley Code /
     Skull room dynamically change depending on this value
+- Berries Eaten While Full: u16 at `0x26FFA` from the slot start
+  - Resets when hit, or when the player eats a blue berry
 
 ### Health
 
@@ -406,6 +408,63 @@ the field:
 - `0x08`: Caged Cat 1 at 14,19
 - `0x10`: Caged Cat 2 at 14,19
 - `0x20`: Wheel Cage
+
+### Elevators / Moving Platforms
+
+The state of the game's elevators and moving platforms is stored via
+a variety of structures.  First, at `0x3A8` from the start of the slot
+data, there are 8 pairs of four-byte floats:
+
+- First, the elevator position
+- Second, the elevator speed
+
+*(The specifics of what the specific values mean hasn't really been
+documented.)*
+
+Then, at `0x3E8` from the start of the slot, there's a u8 bitfield to
+determine the currently-selected direction of the variable-direction
+elevators.  The known values:
+
+- `0x01` - Blue Rat *(0 down, 1 up)*
+- `0x02` - Red Rat *(0 right, 1 left)*
+- `0x04` - Ostrich *(0 right, 1 left)*
+- `0x08` - Dog *(0 down, 1 up)*
+
+Then, finally, at `0x3E9` from the slot start, there's another u8
+bitfield which defines which elevators are active.  At the moment
+these have not really been mapped out.
+
+### Stalactites / Stalagmites / Icicles
+
+The state of the destructible harmful environmental hazards like
+stalactites, stalagmites, and icicles, are stored in a few different
+areas.
+
+First, "big" stalactite state is stored starting at `0x26F77` from
+the start of the slot, and consists of 16 u8 values which should
+be one of the following values:
+
+- 0: Default
+- 1: Cracked Once
+- 2: Cracked Twice
+- 3: On the Floor
+- 4: On the Floor, Cracked Once
+- 5: On the Floor, Cracked Twice
+- 6: Broken
+
+See the hex editor pattern for specific room mappings for these.
+
+Next, starting at `0x26F98` from the start of the slot, is a series
+of 8 u64 bitfields (or a single 512-byte bitfield, if you like)
+describing small stalactites/stalagmites that have been destroyed.
+At time of writing, these haven't been mapped into rooms at all
+yet, but check the hex editor patterns in case that's changed.
+
+Finally, starting at `0x26FD8` from the start of the slot, there
+is a series of 4 u64 bitfields (or a single 256-byte bitfield, if
+you like) describing icicles that have been destroyed.  At time
+of writing, these haven't been mapped into rooms at all yet, but
+check the hex editor patterns in case that's changed.
 
 ## Character/Collectibles Data
 
@@ -799,6 +858,31 @@ start of the slot.  The masks are:
 - `0x20` - Bird
 - `0x40` - Squirrel
 - `0x80` - Hippo
+
+### Bunny Mural
+
+*(As mentioned far above in the header section, note that the section
+of the mural shown to the player depends on the Frame Seed)*
+
+There are a few bits of information stored about the Bunny Mural.  First,
+a pair of u8 values at `0x3EA` and `0x3EB` from the start of the slot
+data which describe the currently-selected X/Y position of the mural,
+when using the controls to alter it.
+
+Then, the actual mural data is much later in the file, starting at
+`0x26EAF` past the slot start.  The mural is 40x20 in resolution.
+The data is essentially arranged like an image, which each pixel
+taking two bits of data to describe (which results in four possible
+colors per pixel).  Since four pixels can fit inside a byte, a
+40-pixel row will fit into 10 bytes.  At 20 rows, that means the
+mural data takes up 200 bytes total.
+
+### "Local" Unlocks
+
+There is a u16 bitfield starting at `0x26FF8` from the start of the slot
+which seems to mimic some of the data from the "global" unlocks section (ie:
+figurines, stopwatch, pedometer, etc).  It's not fully understood how this
+one works at time of writing, or if it even has an effect.
 
 ## Minimap Data
 
