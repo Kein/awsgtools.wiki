@@ -51,7 +51,7 @@ The next u32 (at `0x08`) is the "Frame Seed."  This is a counter which starts
 when the game is booted and ends when the last flame disappears in the intro,
 and is presumably used in various RNG seeds throughout the game.  Probably the
 most noticeable effect is that this value determines which Bunny Mural segment
-will be shown to the user.  That will be the Frame Seed modulo 50.  So,
+will be shown to the player.  That will be the Frame Seed modulo 50.  So,
 changing this value 50 times should let you see all segments in a singleplayer
 session.
 
@@ -121,10 +121,10 @@ Each slot is exactly 159,760 bytes. The game options start immediately after, at
   - Note that merely adding firecrackers to your inventory will *not* allow
     you to use firecrackers as an item; you will need to unlock them via
     the Equipment bitfield as well.
-
-Times Died: `0x1E4` - u16
-
-- The skulls in the B.B. Wand / Souvenir Cup / Smiley Code / Skull room dynamically change depending on this value; don't need to look for those separately.
+- Hits Taken: u16 at `0x1E2` from the slot start
+- Total Deaths: u16 at `0x1E4` from the slot start
+  - The skulls in the B.B. Wand / Souvenir Cup / Pink Phone / Smiley Code /
+    Skull room dynamically change depending on this value
 
 ### Health
 
@@ -156,7 +156,7 @@ the "load game" screen.
 
 ### Spawnpoint
 
-The user's spawnpoint is stored as a pair of u32 values, at `0x1D4` from the
+The player's spawnpoint is stored as a pair of u32 values, at `0x1D4` from the
 start of the slot, with the X value first, and Y value second.  Note that
 the upper-left room on the map is coordinate (2, 4).  If there is a phone in
 the room specified, the player will spawn next to the phone -- otherwise,
@@ -179,15 +179,6 @@ Chest-opening status is encoded as a 128-bit value starting at `0x120` from
 the start of the slot.  These have not been fully mapped yet, but known
 room coordinates can be seen in the hex editor templates.  It looks like
 only the first 101 bits are used in this field.
-
-### Ghost-Frightening Bitfields
-
-I suspect (but don't know for sure yet) that all ghosts are near this point in the data, in a single large bitfield. 0 means the ghost is ready to give you a fright, 1 means you scared it away. _(_**_Note:_** _I do not yet know how this interacts with lighting candles.)_ These values should get set back to 0 if you die, though once again I don't know how that interacts with candles.
-
-`0x1E7`
-
-- `0x01` - The ghost "blocking" the way to the map pickup and exit to the larger map, at the beginning.
-- `0x04` - The ghost you're intended to frighten off first, after picking up fireworks for the first time.
 
 ### Doors
 
@@ -349,7 +340,7 @@ stored in this order:
  - Room (5, 15)
  - Three in Room (2,17)
 
-### Picked-Fruit Bitfields
+### Picked-Fruit Bitfield
 
 Fruit only respawns in the game when your character dies, so the savegame
 keeps track of exactly which fruit has been picked.  This is done via a
@@ -357,7 +348,7 @@ keeps track of exactly which fruit has been picked.  This is done via a
 have not been fully mapped, but you can get many room mappings from the
 hex editor patterns.  It looks like 115 of the bits are actually in-use.
 
-### Firecracker Bitfields
+### Firecracker Bitfield
 
 Like fruit, firecrackers only respawn in the game when your character
 dies, so the savegame keeps track of those, too.  This is done via a
@@ -365,7 +356,14 @@ dies, so the savegame keeps track of those, too.  This is done via a
 have not been fully mapped, but you can get many room mappings from the
 hex editor patterns.  It looks like all 64 bits are used.
 
-### Detonators/Explosions
+### Lit Candle Bitfield
+
+The candles which the player has lit are stored in a u16 bitfield at
+`0x1E0` from the start of the slot.  See the hex editor template for
+room mappings.  The first 9 bits of the field are used for the 9
+candles in the game.
+
+### Detonators/Explosions Bitfield
 
 Detonators and the explosive charges they set off are technically stored
 in two separate bitfields in the game data.  Setting them to enabled
@@ -381,7 +379,15 @@ The detonator statuses are stored in a 32-bit field starting at `0x194`
 from the start of the slot data.  Only 9 bits are actually used in
 there.  See the hex editor patterns for room mappings.
 
-### Frightened Squirrels
+### Frightened Ghosts Bitfield
+
+Frightened ghosts will respawn on player death (unless a candle has
+been lit in their room), and this is stored in a u16 bitfield at
+`0x1E6` from the start of the slot.  11 of the bits are used.  The
+room mappings have not been completely sorted, but you can see some
+room mappings in the hex editor pattern.
+
+### Frightened Squirrels Bitfield
 
 Frightened-squirrel state is stored as a 16-bit field at `0x19C` from
 the start of the slot data.  See the hex editor pattern for specific
@@ -405,7 +411,7 @@ the field:
 
 ### Equipment Bitfield
 
-The unlocked equipment avilable to the user is stored as a u16 bitfield
+The unlocked equipment avilable to the player is stored as a u16 bitfield
 at `0x1DC` from the start of the slot data.  The available masks are:
 
 - `0x02`: Firecrackers
@@ -455,6 +461,21 @@ inventory screen, at which point all the equipment keys should work as
 intended. Bottom line, if you're enabling equipment with save editing, just be
 sure to make sure this field is set to one of the items you've added to the
 save.
+
+### Other Inventory
+
+Other items which show up in your inventory are stored in a u8 bitfield at
+`0x1DE` from the start of the slot.  This includes a few items which are
+no longer used in the game.  Valid values are:
+
+- `0x01`: Mock Disc
+- `0x02`: S. Medal
+- `0x04`: Cake *(from the alpha, unused)*
+- `0x08`: House Key
+- `0x10`: Office Key
+- `0x20`: *(Unused Key)*
+- `0x40`: E. Medal
+- `0x80`: F. Pack
 
 ### Other Inventory Unlock Bitfields
 
@@ -595,6 +616,77 @@ The "illegal" bunny bitmasks are:
 - `0x08000000`: Illegal 15
 - `0x20000000`: Illegal 16
 
+## Quests / Progression
+
+There's no "quests" in the game per se; perhaps "progression" is a better
+term.  Regardless, there are a couple of bitfields to store that information.
+
+### General Quest State
+
+The main bitfield which is involved with quests/progression is a u32 bitfield
+starting at `0x1EC` past the slot start.  There are a fair number of unknown
+fields in here which are probably not actually used by the game.  This also
+includes some door states for the office area, etc.
+
+- `0x00000001`: House Open
+- `0x00000002`: Office Open
+- `0x00000004`: Closet Open
+- `0x00000008`: *(unknown)*
+- `0x00000010`: *(unknown)*
+- `0x00000020`: *(unknown)*
+- `0x00000040`: *(unknown)*
+- `0x00000080`: *(unknown)*
+- `0x00000100`: Global Switch State *(0 is right, 1 is left)*
+- `0x00000200`: Map Unlocked
+- `0x00000400`: Stamps Unlocked
+- `0x00000800`: Pencil Unlocked
+- `0x00001000`: Defeated Chameleon
+- `0x00002000`: Cheater's Ring
+- `0x00004000`: Eaten by Chameleon
+- `0x00008000`: Inserted S. Medal
+- `0x00010000`: Inserted E. Medal
+- `0x00020000`: Wings / Flying Unlocked
+- `0x00040000`: Woke Up *(start of game)*
+- `0x00080000`: B.B. Wand Upgrade
+- `0x00100000`: Egg 65
+- `0x00200000`: All Candles Lit *(opens door under candle grid)*
+- `0x00400000`: Teleport Torus Active
+- `0x00800000`: Manticore Egg Placed
+- `0x01000000`: Defeated Bat
+- `0x02000000`: Freed Wheel Ostrich
+- `0x04000000`: Defeated Wheel Ostrich
+- `0x08000000`: Fighting Eel
+- `0x10000000`: Defeated Eel
+- `0x20000000`: No Disc in Dog Shrine *(the one that unlocks P. Flame)*
+- `0x40000000`: No Disc in Dog Head Statue *(where the Disc is acquired)*
+- `0x80000000`: *(unknown)*
+
+The couple of quest states relating to the Disc / Mock Disc are of particular
+interest, because the game state can vary quite a bit depending on the state
+of those two flags, the presence of the Disc in your Equipment, and the
+presence of the Mock Disc in your inventory.  Setting things improperly can
+lead to the player being chased by the ghost dog.  A full sheet describing
+[all possible combinations and their effect on the game can be found on
+Google Drive](https://docs.google.com/spreadsheets/d/1HXG7iUJMF4kKN4oZjtEN8KkaN-RdC6qa3zK74F7bHm0/edit?usp=sharing).  A condensed version which only includes "valid" game states is shown
+below:
+
+Has Mock Disc | Has Disc | No-Statue | No-Shrine | State
+--- | --- | --- | --- | ---
+N | N | N | N | Start of Game
+Y | N | Y | Y | Picked up Mock Disc
+N | Y | N | Y | Swapped Mock Disc
+N | Y | Y | N | Moved Mock Disc to Shrine
+N | N | Y | N | Replaced Disc with M. Disc in Shrine
+
+There are some other combinations which are valid at runtime but which
+are never ordinarily found in savefiles, since the player can't save the
+game while the ghost dog is active.  Other combinations simply can't be
+achieved without save/memory editing.  See the sheet for full details.
+
+So, if you're developing a tool which can give the player the Disc or
+Mock Disc, make sure to provide some avenue to set the quest states
+properly too!
+
 ## Minimap
 
 "Basic" minimap data is stored as a single bit for each "pixel” of the minimap. The game engine fills in the colors as-appropriate, and will update the map depending on the actual game state (if walls have been demolished, etc).
@@ -603,9 +695,9 @@ Each minimap room is 40x22 pixels, so that's five bytes for a single row across 
 
 Structurally, it's stored sort of like an image; one big row at a time. So the _entire_ first row comes first (for all rooms at the "top"), then the next row down, etc. The minimap starts at `0x3EC` and runs up until `0xD22C` (non-inclusive).
 
-Immediately after the "main" minimap data area is a single (presumably unused) byte, and then another chunk of 52,800 bytes which describe the "pencil” data which can be drawn by the user. It's in the same format as the main minimap data. That starts at `0xD22D` and runs up until `0x1A06D` (non-inclusive).
+Immediately after the "main" minimap data area is a single (presumably unused) byte, and then another chunk of 52,800 bytes which describe the "pencil” data which can be drawn by the player. It's in the same format as the main minimap data. That starts at `0xD22D` and runs up until `0x1A06D` (non-inclusive).
 
-Stamps are stored earlier in the game data, starting at `0x225`. The first bit of data is a u8 describing how many stamps have been placed. Next is a u16 which stores the stamp icon that's currently selected by the user. The values are:
+Stamps are stored earlier in the game data, starting at `0x225`. The first bit of data is a u8 describing how many stamps have been placed. Next is a u16 which stores the stamp icon that's currently selected by the player. The values are:
 
 - 0: Chest
 - 1: Heart
