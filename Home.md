@@ -20,3 +20,7 @@ Welcome to the awsgtools wiki!
   Google Sheet, which defines the various game states resulting from fiddling
   with the Disc, Mock Disc, and related Quest State variables.
 
+# Room Coordinate Map
+
+[![Room Coordinates](https://raw.githubusercontent.com/Kein/awsgtools/main/maps/minimap_room_coords.png)](https://raw.githubusercontent.com/Kein/awsgtools/main/maps/minimap_room_coords.png)
+
