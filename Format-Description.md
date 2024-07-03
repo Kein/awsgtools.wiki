@@ -134,6 +134,8 @@ Each slot is exactly 159,760 bytes. The game options start immediately after, at
     Skull room dynamically change depending on this value
 - Berries Eaten While Full: u16 at `0x26FFA` from the slot start
   - Resets when hit, or when the player eats a blue berry
+- Nuts Stolen from Squirrels: u8 at `0x1AE` from the slot start.  This is
+  related to one of the unicode-message hints.
 
 ### Health
 
@@ -202,7 +204,12 @@ are listed here, though:
 Chest-opening status is encoded as a 128-bit value starting at `0x120` from
 the start of the slot.  These have not been fully mapped yet, but known
 room coordinates can be seen in the hex editor templates.  It looks like
-only the first 101 bits are used in this field.
+only the first 102 bits are used in this field.
+
+There's also a separate bitfield to store the chest status for chests found
+in Layer 1 (which is Collector's Edition Temple).  There's only the one
+chest (which holds the Two Rabbits Figurine), but it's a single byte at
+`0x1AF` from the start of the slot.
 
 ### Doors
 
@@ -332,6 +339,10 @@ These are all stored in bitfields, and grouped by their colors.
 
  - Yellow buttons are a 192-bit field starting at `0x140` from the start of
    the slot, and seem to use 134 of those bits.
+   - Additionally, a separate bitfield to store the state of yellow buttons
+     in Layer 2 (Space / Bunny Island) can be found as a single byte at
+     `0x1B0` from the start of the slot.  There's only the four teleporation
+     torus buttons which get stored there.
  - Purple buttons are a 64-bit field starting at `0x160` from the start of
    the slot, and seem to use 27 of those bits.
  - Green buttons are a 64-bit field starting at `0x168` from the start of
@@ -506,8 +517,7 @@ See the hex editor pattern for specific room mappings for these.
 Next, starting at `0x26F98` from the start of the slot, is a series
 of 8 u64 bitfields (or a single 512-byte bitfield, if you like)
 describing small stalactites/stalagmites that have been destroyed.
-At time of writing, these haven't been mapped into rooms at all
-yet, but check the hex editor patterns in case that's changed.
+The hex editor patterns have room mappings for all of those.
 
 Finally, starting at `0x26FD8` from the start of the slot, there
 is a series of 4 u64 bitfields (or a single 256-byte bitfield, if
